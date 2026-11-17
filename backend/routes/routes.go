@@ -36,6 +36,7 @@ func Register(router *gin.Engine, db *gorm.DB, authService *auth.Service, jwtSec
 	protected.GET("/customers", customerController.List)
 	protected.GET("/customers/:id", customerController.Get)
 	protected.POST("/customers", customerController.Create)
+	protected.PATCH("/customers/:id", customerController.Update)
 	protected.GET("/bills", billController.List)
 	protected.GET("/bills/:id", billController.Get)
 	protected.POST("/bills", billController.Create)

@@ -3,7 +3,7 @@ import { useAuth } from '../context/useAuth.js'
 
 const pageTitles = {
   '/': 'Overview',
-  '/customers': 'Customers',
+  '/customers': 'Customer Management',
   '/bills': 'Bills',
   '/bill-items': 'Bill items',
   '/accounting': 'Accounting',
@@ -13,7 +13,8 @@ const pageTitles = {
 function TopNavbar({ onMenuClick }) {
   const { pathname } = useLocation()
   const { user, logout } = useAuth()
-  const pageTitle = pageTitles[pathname] ?? 'Workspace'
+  const pageTitle =
+    pathname.startsWith('/customers/') ? 'Customer Management' : pageTitles[pathname] ?? 'Workspace'
 
   return (
     <header className="topbar d-flex align-items-center justify-content-between px-3 px-lg-4">

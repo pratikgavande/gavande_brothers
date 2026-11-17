@@ -50,8 +50,8 @@ const summaryCards = [
 const quickActions = [
   {
     title: 'Add New Customer',
-    description: 'Customer module placeholder',
-    path: '/customers',
+    description: 'Create a customer record',
+    path: '/customers/new',
     icon: 'bi-person-plus',
     color: 'blue',
   },
@@ -71,7 +71,7 @@ const quickActions = [
   },
   {
     title: 'View All Customers',
-    description: 'Open the customers section',
+    description: 'Open the customer directory',
     path: '/customers',
     icon: 'bi-people',
     color: 'green',

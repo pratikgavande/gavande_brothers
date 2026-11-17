@@ -2,7 +2,9 @@
 
 React application built with Vite, JavaScript, Bootstrap 5, React Router, and
 Axios. The current version includes backend login and a responsive application
-shell with placeholder module navigation.
+shell, an API-backed dashboard, and customer management pages for listing,
+creating, viewing, and editing customers. Bill, accounting, and user-management
+sections remain placeholders.
 
 ## Run locally
 
@@ -24,9 +26,9 @@ again. Do not store access tokens in local storage.
 
 - `src/components/` — reusable sidebar and top navigation.
 - `src/layouts/` — shared application layout.
-- `src/pages/` — overview shell and module placeholders.
-- `src/services/` — reserved for API clients and services.
-- `src/context/` — reserved for application state and authentication context.
+- `src/pages/` — dashboard, customer pages, login, and module placeholders.
+- `src/services/` — shared Axios, authentication, dashboard, and customer APIs.
+- `src/context/` — authentication session state.
 - `src/assets/` — local assets.
 - `public/` — static public assets.
 

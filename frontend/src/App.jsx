@@ -1,13 +1,15 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { useAuth } from './context/useAuth.js'
 import AppLayout from './layouts/AppLayout.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import ModulePlaceholder from './pages/ModulePlaceholder.jsx'
+import CustomerListPage from './pages/CustomerListPage.jsx'
+import CustomerDetailsPage from './pages/CustomerDetailsPage.jsx'
+import CustomerFormPage from './pages/CustomerFormPage.jsx'
 
 const modules = [
-  { path: 'customers', title: 'Customers' },
   { path: 'bills', title: 'Bills' },
   { path: 'bill-items', title: 'Bill items' },
   { path: 'accounting', title: 'Accounting' },
@@ -23,6 +25,16 @@ function ProtectedRoute({ children }) {
   }
 
   return children
+}
+
+function CustomerDetailsRoute() {
+  const { id } = useParams()
+  return <CustomerDetailsPage key={id} />
+}
+
+function CustomerFormRoute({ mode }) {
+  const { id } = useParams()
+  return <CustomerFormPage key={`${mode}-${id ?? 'new'}`} mode={mode} />
 }
 
 function ApplicationRoutes() {
@@ -42,6 +54,10 @@ function ApplicationRoutes() {
         }
       >
         <Route index element={<DashboardPage />} />
+        <Route path="customers" element={<CustomerListPage />} />
+        <Route path="customers/new" element={<CustomerFormRoute mode="create" />} />
+        <Route path="customers/:id" element={<CustomerDetailsRoute />} />
+        <Route path="customers/:id/edit" element={<CustomerFormRoute mode="edit" />} />
         {modules.map((module) => (
           <Route
             key={module.path}
