@@ -66,13 +66,13 @@ async function fetchAllPages(resource, signal) {
 
 function validateBillAmounts(bills) {
   for (const bill of bills) {
-    for (const field of ['amount', 'amount_received', 'amount_pending']) {
+    for (const field of ['amount']) {
       if (!Number.isSafeInteger(bill[field])) {
         throw new Error(`A bill is missing a valid ${field} value.`)
       }
     }
     if (!Number.isSafeInteger(bill.bill_id) || !Number.isSafeInteger(bill.customer_id)) {
-      throw new Error('A bill is missing a valid bill or customer ID.')
+      throw new Error('A bill is missing valid customer relationship data.')
     }
   }
 }

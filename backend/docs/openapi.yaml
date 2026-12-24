@@ -3,8 +3,9 @@ info:
   title: Billing API
   version: 1.0.0
   description: |
-    HTTP API for billing-app authentication, role management, and read-only
-    access to existing customer, bill, bill-item, and accounting records.
+    HTTP API for billing-app authentication, role management, customer and bill
+    management, bill-item management, simplified Income and Expense Accounting,
+    and retained legacy Accounting APIs.
 servers:
   - url: http://localhost:8080
     description: Local development server
@@ -61,7 +62,7 @@ paths:
               password: your-password
       responses:
         "200":
-          description: Login successful. Access token expires in 15 minutes.
+          description: Login successful. Access token expires in 3 days.
           content:
             application/json:
               schema:
@@ -275,7 +276,7 @@ paths:
         - $ref: "#/components/parameters/Limit"
         - name: search
           in: query
-          description: Partial match against name or mobile; matching case follows the MySQL column collation.
+          description: Partial match against name, mobile, or email; matching case follows the MySQL column collation.
           schema:
             type: string
             maxLength: 250
@@ -314,7 +315,6 @@ paths:
               gst_no: ""
               email: ""
               address: "Pune, Maharashtra"
-              status: 1
       responses:
         "201":
           description: Customer created
@@ -392,6 +392,213 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
 
+  /api/v1/customers/{id}/financial-summary:
+    get:
+      tags: [Customers]
+      summary: Get customer financial totals
+      operationId: getCustomerFinancialSummary
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RecordID"
+      responses:
+        "200":
+          description: Customer billing, receipt, TDS, and balance totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerFinancialSummaryResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/customers/{id}/payments:
+    get:
+      tags: [Customers]
+      summary: List customer payment receipts
+      operationId: listCustomerPayments
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RecordID"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: payment_id
+          in: query
+          description: Optionally return one payment by its internal payment ID for ledger deep links.
+          schema:
+            type: string
+            pattern: "^[0-9]+$"
+      responses:
+        "200":
+          description: Customer payment receipt page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerPaymentList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      tags: [Customers]
+      summary: Record a customer payment and TDS
+      operationId: recordCustomerPayment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RecordID"
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: UUID used to safely retry payment recording.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerPaymentRequest"
+      responses:
+        "201":
+          description: Customer payment recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerPaymentResponse"
+        "200":
+          description: An identical payment request was already processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerPaymentResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The idempotency key was already used for a different payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/customers/{id}/payments/{paymentId}:
+    patch:
+      tags: [Customers]
+      summary: Update an existing customer payment or TDS entry
+      operationId: updateCustomerPayment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RecordID"
+        - $ref: "#/components/parameters/PaymentID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerPaymentRequest"
+      responses:
+        "200":
+          description: Customer payment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerPaymentResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/customers/{id}/ledger:
+    get:
+      tags: [Customers]
+      summary: Get a paginated customer ledger
+      operationId: getCustomerLedger
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RecordID"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Customer ledger with opening and closing balances
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerLedgerResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/customers/{id}/ledger/pdf:
+    get:
+      tags: [Customers]
+      summary: Preview or download a customer ledger PDF
+      operationId: downloadCustomerLedgerPDF
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RecordID"
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Customer ledger PDF with the Gavande Bros logo
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
   /api/v1/bills:
     get:
       tags: [Bills]
@@ -417,10 +624,10 @@ paths:
             format: date
         - name: billNo
           in: query
-          description: Match the existing billNo value.
+          description: Match the official bill number, such as 26/01.
           schema:
-            type: integer
-            format: int64
+            type: string
+            maxLength: 20
       responses:
         "200":
           description: Bill page
@@ -438,13 +645,28 @@ paths:
       tags: [Bills]
       summary: Create a bill
       description: |
-        All database NOT NULL bill fields are required. customer_id must refer
-        to an existing customer. Amount and GST fields are stored exactly as
-        submitted; the API does not calculate or reconcile any values. The
-        database generates bill_id.
+        The backend generates bill_no from the calendar year in date using
+        bill_number_sequences. Each item amount is calculated as rate multiplied
+        by unit and rounded to the nearest whole rupee. When
+        include_cgst_sgst is true, the existing 9 percent CGST and SGST
+        calculations are stored together in bills.gstAmount; no tax rows are
+        inserted into bill_items. The total includes gstAmount exactly once.
+        Bill amounts are initialized with no payment recorded; bill creation
+        saves only the bill, its work items, and sequence allocation in one
+        transaction. Customer payments are recorded separately. customer_id
+        must refer to an existing customer. The Idempotency-Key header is
+        required for safe retries.
       operationId: createBill
       security:
         - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: UUID used to safely retry bill creation.
+          schema:
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:
@@ -452,26 +674,29 @@ paths:
             schema:
               $ref: "#/components/schemas/CreateBillRequest"
             example:
-              bill_no: 1001
               customer_id: 1
               date: "2026-11-10T09:00:00+05:30"
               gst_status: 1
-              gst_amount: 0
-              amount: 15000
-              amount_received: 0
-              amount_pending: 15000
+              include_cgst_sgst: true
               engineers_name: "Engineer Name"
               site_name: "Site A"
               location: "Pune"
-              item_count: 2
-              status: 1
+              items:
+                - date: "2026-11-09"
+                  name: "Excavation work"
+                  rate: 10000
+                  unit: 2.700
+                - date: "2026-11-10"
+                  name: "Material work"
+                  rate: 16000
+                  unit: 2.400
       responses:
         "201":
-          description: Bill created
+          description: Bill and its saved items created atomically
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BillResponse"
+                $ref: "#/components/schemas/CreatedBillResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -483,11 +708,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
         "409":
-          description: Database uniqueness constraint rejected the new bill
+          description: Idempotency key conflict or database uniqueness constraint
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+        "200":
+          description: An identical bill-creation request was already processed; saved items are returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedBillResponse"
         "500":
           $ref: "#/components/responses/ServerError"
 
@@ -641,8 +872,9 @@ paths:
       tags: [Bill Items]
       summary: List items for a bill
       description: |
-        Checks that the bill exists, then selects bill_items by its existing
-        billId column. No database foreign key or GORM association is assumed.
+        Checks that the bill exists, then selects only work-item records from
+        bill_items by billId. GST is read from the bill record, not from item
+        rows. No database foreign key or GORM association is assumed.
       operationId: listBillItems
       security:
         - bearerAuth: []
@@ -670,7 +902,9 @@ paths:
         Inserts every submitted item in one database transaction. If an item
         insert fails, the entire batch is rolled back. bill_id is taken from
         the path and item_id is generated by the database. The nullable date
-        field is accepted as text or null.
+        field is accepted as text or null. Work-item amounts are calculated
+        from integer rate and three-decimal unit values. GST summary lines
+        cannot be added through this endpoint.
       operationId: addBillItems
       security:
         - bearerAuth: []
@@ -685,17 +919,13 @@ paths:
             example:
               items:
                 - name: Installation
-                  rate: "5000"
-                  unit: "service"
-                  amount: 10000
+                  rate: 5000
+                  unit: 2
                   date: "2026-11-10"
-                  status: 1
                 - name: Materials
-                  rate: "5000"
-                  unit: "lot"
-                  amount: 5000
+                  rate: 2500
+                  unit: 2
                   date: null
-                  status: 1
       responses:
         "201":
           description: All bill items created
@@ -787,7 +1017,8 @@ paths:
   /api/v1/accounting:
     get:
       tags: [Accounting]
-      summary: List accounting records
+      summary: List legacy accounting records
+      description: Superadmin only. These legacy rows are separate from Accounting V1 totals.
       operationId: listAccounting
       security:
         - bearerAuth: []
@@ -825,7 +1056,8 @@ paths:
   /api/v1/accounting/{id}:
     get:
       tags: [Accounting]
-      summary: Get an accounting record by ID
+      summary: Get a legacy accounting record by ID
+      description: Superadmin only. Legacy accounting rows are not included in Accounting V1 totals.
       operationId: getAccountingRecord
       security:
         - bearerAuth: []
@@ -886,6 +1118,866 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /api/v1/accounting/summary:
+    get:
+      tags: [Accounting]
+      summary: Get income, expense, and balance totals
+      description: Superadmin only. Income is the sum of customer payment amountReceived values; expenses are accounting_transactions rows with transactionType expense. Both are filtered by paymentDate or transactionDate, respectively.
+      operationId: getAccountingSummary
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Accounting totals for the selected date range
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountingSummaryResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/accounting/transactions:
+    get:
+      tags: [Accounting]
+      summary: List combined income and expense transactions
+      description: Superadmin only. Income comes from customer_payments.amountReceived; zero-amount TDS-only entries are excluded.
+      operationId: listAccountingTransactions
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [recent, oldest]
+            default: recent
+      responses:
+        "200":
+          description: Combined transaction page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountingHistoryList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/income:
+    get:
+      tags: [Accounting]
+      summary: List customer payment income
+      description: Superadmin only. Includes only payments with amountReceived greater than zero; TDS is excluded.
+      operationId: listIncome
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: Income page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncomeList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/expenses:
+    get:
+      tags: [Accounting]
+      summary: List recorded expenses
+      description: Superadmin only.
+      operationId: listExpenses
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: category
+          in: query
+          schema:
+            $ref: "#/components/schemas/ExpenseCategory"
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: Expense page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      tags: [Accounting]
+      summary: Record an expense
+      description: Superadmin only. Only expense transactions are stored in accounting_transactions.
+      operationId: createExpense
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExpenseRequest"
+      responses:
+        "201":
+          description: Expense recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/expenses/{id}:
+    get:
+      tags: [Accounting]
+      summary: Get an expense
+      description: Superadmin only.
+      operationId: getExpense
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RecordID"
+      responses:
+        "200":
+          description: Expense record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    put:
+      tags: [Accounting]
+      summary: Update an expense
+      description: Superadmin only. Replaces the editable fields of an expense transaction.
+      operationId: updateExpense
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RecordID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExpenseRequest"
+      responses:
+        "200":
+          description: Expense updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      tags: [Accounting]
+      summary: Delete an expense
+      description: Superadmin only.
+      operationId: deleteExpense
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RecordID"
+      responses:
+        "200":
+          description: Expense deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/accounting/v2/dashboard:
+    get:
+      tags: [Accounting]
+      summary: Get the double-entry accounting dashboard
+      description: Superadmin only. Includes posted vouchers and reversal entries for one financial year.
+      operationId: getAccountingDashboardV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: financial_year_start
+          in: query
+          description: Financial-year start date; must be April 1.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Dashboard totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/accounting/v2/accounts:
+    get:
+      tags: [Accounting]
+      summary: List chart-of-account entries
+      description: Superadmin only.
+      operationId: listAccountingAccountsV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: active_only
+          in: query
+          schema:
+            type: boolean
+            default: true
+        - name: account_type
+          in: query
+          schema:
+            type: string
+            enum: [asset, liability, equity, income, expense]
+      responses:
+        "200":
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      tags: [Accounting]
+      summary: Create a chart-of-account entry
+      operationId: createAccountingAccountV2
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account_code, account_name, account_type, account_subtype]
+              properties:
+                account_code: { type: string, maxLength: 32 }
+                account_name: { type: string, maxLength: 120 }
+                account_type: { type: string, enum: [asset, liability, equity, income, expense] }
+                account_subtype: { type: string, maxLength: 32 }
+                description: { type: string, maxLength: 500 }
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/accounting/v2/accounts/{account_id}:
+    patch:
+      tags: [Accounting]
+      summary: Update an account
+      operationId: updateAccountingAccountV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: account_id
+          in: path
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Account updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      tags: [Accounting]
+      summary: Archive an account without removing its ledger history
+      operationId: archiveAccountingAccountV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: account_id
+          in: path
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        "200":
+          description: Account archived
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: System account cannot be archived
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/v1/accounting/v2/payment-mappings:
+    get:
+      tags: [Accounting]
+      summary: List customer-payment account mappings
+      operationId: listAccountingPaymentMappingsV2
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Payment method mappings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/accounting/v2/payment-mappings/{method}:
+    put:
+      tags: [Accounting]
+      summary: Map a customer payment method to a cash or bank account
+      operationId: updateAccountingPaymentMappingV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: method
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [Cash, UPI, Bank Transfer, Cheque, Other]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account_id]
+              properties:
+                account_id: { type: integer, format: int64, minimum: 1 }
+      responses:
+        "200":
+          description: Mapping updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: The selected account is not an active cash or bank account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/v1/accounting/v2/vouchers:
+    get:
+      tags: [Accounting]
+      summary: List vouchers
+      description: Superadmin only. The response includes official voucher numbers, not database voucher IDs.
+      operationId: listAccountingVouchersV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: voucher_type
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, posted, reversed]
+        - name: start_date
+          in: query
+          schema: { type: string, format: date }
+        - name: end_date
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Voucher page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /api/v1/accounting/v2/vouchers/by-number:
+    get:
+      tags: [Accounting]
+      summary: Get a voucher by its official number
+      operationId: getAccountingVoucherByNumberV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: voucher_number
+          in: query
+          required: true
+          schema: { type: string, maxLength: 40 }
+      responses:
+        "200":
+          description: Voucher detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/accounting/v2/vouchers/journal:
+    post:
+      tags: [Accounting]
+      summary: Create a journal or opening voucher
+      operationId: createAccountingJournalVoucherV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "201":
+          description: Voucher created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Idempotency key conflict or voucher constraint violation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/v1/accounting/v2/vouchers/draft:
+    put:
+      tags: [Accounting]
+      summary: Edit a draft voucher
+      description: Voucher details are resolved by the official voucher number. Draft expense, income, and transfer lines are rebuilt from their detail fields.
+      operationId: updateAccountingDraftVoucherV2
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: Draft updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Voucher is not a draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/v1/accounting/v2/vouchers/post:
+    post:
+      tags: [Accounting]
+      summary: Post a draft voucher
+      operationId: postAccountingVoucherV2
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [voucher_number]
+              properties:
+                voucher_number: { type: string, maxLength: 40 }
+      responses:
+        "200":
+          description: Voucher posted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Voucher is not a draft or is unbalanced
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/v1/accounting/v2/vouchers/reverse:
+    post:
+      tags: [Accounting]
+      summary: Reverse a posted voucher
+      description: Automatic bill and customer-payment source vouchers must be corrected in their source modules.
+      operationId: reverseAccountingVoucherV2
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [voucher_number]
+              properties:
+                voucher_number: { type: string, maxLength: 40 }
+                reversal_date: { type: string, format: date-time }
+                remarks: { type: string }
+      responses:
+        "200":
+          description: Reversal posted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Voucher cannot be reversed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/v1/accounting/v2/expense-vouchers:
+    post:
+      tags: [Accounting]
+      summary: Create an expense voucher
+      operationId: createAccountingExpenseVoucherV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "201":
+          description: Expense voucher created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Idempotency key conflict or account constraint violation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/v1/accounting/v2/income-vouchers:
+    post:
+      tags: [Accounting]
+      summary: Create an income voucher
+      operationId: createAccountingIncomeVoucherV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "201":
+          description: Income voucher created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Idempotency key conflict or duplicate bill revenue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/v1/accounting/v2/transfers:
+    post:
+      tags: [Accounting]
+      summary: Create a cash or bank transfer voucher
+      operationId: createAccountingTransferVoucherV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "201":
+          description: Transfer voucher created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Idempotency key conflict or account constraint violation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/v1/accounting/v2/reports/{report_type}:
+    get:
+      tags: [Accounting]
+      summary: Run a double-entry accounting report
+      description: Reports include posted vouchers and reversals. Large transaction reports require a narrower date range.
+      operationId: runAccountingReportV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: report_type
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [trial-balance, profit-loss, balance-sheet, cash-book, bank-book, general-ledger, day-book, expense-report, income-report]
+        - name: start_date
+          in: query
+          schema: { type: string, format: date }
+        - name: end_date
+          in: query
+          schema: { type: string, format: date }
+        - name: account_id
+          in: query
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        "200":
+          description: Accounting report data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -933,6 +2025,15 @@ components:
         type: integer
         format: int32
         minimum: 1
+    PaymentID:
+      name: paymentId
+      in: path
+      required: true
+      description: Positive unsigned 64-bit payment reference
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
     Page:
       name: page
       in: query
@@ -950,6 +2051,14 @@ components:
         minimum: 1
         maximum: 100
         default: 10
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID that makes voucher creation safe to retry.
+      schema:
+        type: string
+        format: uuid
   schemas:
     ApiError:
       type: object
@@ -973,7 +2082,7 @@ components:
           format: int64
     Customer:
       type: object
-      required: [customer_id, name, mobile, gst_no, email, address, status]
+      required: [customer_id, name, mobile, gst_no, email, address]
       properties:
         customer_id:
           type: integer
@@ -992,14 +2101,9 @@ components:
           maxLength: 250
         address:
           type: string
-        status:
-          type: integer
-          format: int32
-          minimum: -128
-          maximum: 127
     CreateCustomerRequest:
       type: object
-      required: [name, mobile, gst_no, email, address, status]
+      required: [name, mobile, gst_no, email, address]
       properties:
         name:
           type: string
@@ -1020,11 +2124,6 @@ components:
         address:
           type: string
           description: Empty string is allowed.
-        status:
-          type: integer
-          format: int32
-          minimum: -128
-          maximum: 127
     UpdateCustomerRequest:
       type: object
       minProperties: 1
@@ -1048,14 +2147,14 @@ components:
           type: string
     Bill:
       type: object
-      required: [bill_id, bill_no, customer_id, date, gst_status, gst_amount, amount, amount_received, amount_pending, engineers_name, site_name, location, item_count, status]
+      required: [bill_id, bill_no, customer_id, date, gst_status, gst_amount, amount, engineers_name, site_name, location, item_count]
       properties:
         bill_id:
           type: integer
           format: int32
         bill_no:
-          type: integer
-          format: int64
+          type: string
+          maxLength: 20
         customer_id:
           type: integer
           format: int32
@@ -1071,12 +2170,6 @@ components:
         amount:
           type: integer
           format: int32
-        amount_received:
-          type: integer
-          format: int32
-        amount_pending:
-          type: integer
-          format: int32
         engineers_name:
           type: string
         site_name:
@@ -1086,16 +2179,10 @@ components:
         item_count:
           type: integer
           format: int32
-        status:
-          type: integer
-          format: int32
     CreateBillRequest:
       type: object
-      required: [bill_no, customer_id, date, gst_status, gst_amount, amount, amount_received, amount_pending, engineers_name, site_name, location, item_count, status]
+      required: [customer_id, date, gst_status, engineers_name, site_name, location, items]
       properties:
-        bill_no:
-          type: integer
-          format: int64
         customer_id:
           type: integer
           format: int32
@@ -1109,6 +2196,46 @@ components:
           format: int32
           minimum: -128
           maximum: 127
+        include_cgst_sgst:
+          type: boolean
+          default: false
+          description: Stores the existing CGST and SGST calculation in gst_amount; no item rows are added.
+        engineers_name:
+          type: string
+        site_name:
+          type: string
+        location:
+          type: string
+        items:
+          type: array
+          minItems: 1
+          description: Amounts are calculated server-side from rate multiplied by unit; bill and items are saved atomically.
+          items:
+            $ref: "#/components/schemas/BillCreationItemRequest"
+    BillCreationItemRequest:
+      type: object
+      required: [name, rate, unit]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 250
+        rate:
+          type: integer
+          format: int32
+          minimum: 0
+        unit:
+          type: number
+          format: double
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 999999999.999
+          multipleOf: 0.001
+          description: Quantity with up to three decimal places.
+        date:
+          type: string
+          nullable: true
+          description: Optional nullable TEXT value; send a string or null.
     UpdateBillRequest:
       type: object
       minProperties: 1
@@ -1130,13 +2257,9 @@ components:
           type: string
         location:
           type: string
-        status:
-          type: integer
-          minimum: -128
-          maximum: 127
     BillItem:
       type: object
-      required: [item_id, bill_id, name, rate, unit, amount, status]
+      required: [item_id, bill_id, name, rate, unit, amount]
       properties:
         item_id:
           type: integer
@@ -1148,11 +2271,15 @@ components:
           type: string
           maxLength: 250
         rate:
-          type: string
-          description: Existing database column is TEXT.
+          type: integer
+          format: int32
+          nullable: true
+          description: Integer unit rate; nullable only for legacy records.
         unit:
-          type: string
-          description: Existing database column is TEXT.
+          type: number
+          format: double
+          nullable: true
+          description: Quantity with three decimal places; nullable only for legacy records.
         amount:
           type: integer
           format: int32
@@ -1160,9 +2287,6 @@ components:
           type: string
           nullable: true
           description: Existing nullable database column is TEXT.
-        status:
-          type: integer
-          format: int32
     CreateBillItemsRequest:
       type: object
       required: [items]
@@ -1174,30 +2298,28 @@ components:
             $ref: "#/components/schemas/CreateBillItemRequest"
     CreateBillItemRequest:
       type: object
-      required: [name, rate, unit, amount, status]
+      required: [name, rate, unit]
       properties:
         name:
           type: string
           minLength: 1
           maxLength: 250
         rate:
-          type: string
-          description: Stored as TEXT; not parsed or recalculated.
-        unit:
-          type: string
-          description: Stored as TEXT.
-        amount:
           type: integer
           format: int32
+          minimum: 0
+        unit:
+          type: number
+          format: double
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 999999999.999
+          multipleOf: 0.001
+          description: Quantity with up to three decimal places.
         date:
           type: string
           nullable: true
           description: Optional nullable TEXT value; send a string or null.
-        status:
-          type: integer
-          format: int32
-          minimum: -128
-          maximum: 127
     UpdateBillItemRequest:
       type: object
       minProperties: 1
@@ -1208,19 +2330,20 @@ components:
           minLength: 1
           maxLength: 250
         rate:
-          type: string
-        unit:
-          type: string
-        amount:
           type: integer
           format: int32
+          minimum: 0
+        unit:
+          type: number
+          format: double
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 999999999.999
+          multipleOf: 0.001
+          description: Updating rate or unit recalculates the item amount.
         date:
           type: string
           nullable: true
-        status:
-          type: integer
-          minimum: -128
-          maximum: 127
     ApiSuccess:
       type: object
       required: [success, message, data]
@@ -1232,6 +2355,229 @@ components:
           type: string
         data:
           type: object
+    AccountingSummary:
+      type: object
+      required: [total_income, total_expenses, net_balance, income_count, expense_count]
+      properties:
+        total_income:
+          type: string
+          pattern: "^[0-9]+\\.[0-9]{2}$"
+          description: Amount is serialized as a decimal string to preserve precision.
+        total_expenses:
+          type: string
+          pattern: "^[0-9]+\\.[0-9]{2}$"
+        net_balance:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+        income_count:
+          type: integer
+          format: int64
+        expense_count:
+          type: integer
+          format: int64
+    IncomeRecord:
+      type: object
+      required: [customer_name, amount_received, date, payment_method]
+      properties:
+        customer_name:
+          type: string
+          nullable: true
+        amount_received:
+          type: string
+          pattern: "^[0-9]+\\.[0-9]{2}$"
+        date:
+          type: string
+          format: date-time
+        payment_method:
+          type: string
+    AccountingHistoryRecord:
+      type: object
+      required: [type, date, particulars, description, payment_method, amount]
+      properties:
+        type:
+          type: string
+          enum: [income, expense]
+        date:
+          type: string
+          format: date-time
+        particulars:
+          type: string
+        customer_name:
+          type: string
+          nullable: true
+        description:
+          type: string
+        payment_method:
+          type: string
+        amount:
+          type: string
+          pattern: "^[0-9]+\\.[0-9]{2}$"
+        transaction_id:
+          type: string
+          pattern: "^[0-9]+$"
+          description: Internal expense ID used by expense actions; not displayed as a row label.
+        customer_id:
+          type: integer
+          format: int32
+          description: Customer reference used to open the existing Customer Ledger.
+        payment_id:
+          type: string
+          pattern: "^[0-9]+$"
+          description: Internal payment ID used to locate the existing Customer Ledger payment.
+    CustomerPaymentRecord:
+      type: object
+      required: [receipt_number, payment_date, amount_received, tds_amount, payment_method, remarks]
+      properties:
+        receipt_number:
+          type: string
+          pattern: "^REC/[0-9]{6,}$"
+        payment_date:
+          type: string
+        amount_received:
+          type: string
+          pattern: "^[0-9]+\\.[0-9]{2}$"
+        tds_amount:
+          type: string
+          pattern: "^[0-9]+\\.[0-9]{2}$"
+        payment_method:
+          type: string
+        remarks:
+          type: string
+    CustomerFinancialSummary:
+      type: object
+      required: [total_billed, total_received, total_tds, balance]
+      properties:
+        total_billed:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+        total_received:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+        total_tds:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+        balance:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+    CustomerLedgerEntry:
+      type: object
+      required: [date, particulars, voucher_type, voucher_number, debit, credit, balance]
+      properties:
+        date:
+          type: string
+          format: date-time
+        particulars:
+          type: string
+        voucher_type:
+          type: string
+        voucher_number:
+          type: string
+        debit:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+        credit:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+        balance:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+    CustomerLedger:
+      type: object
+      required: [customer, start_date, end_date, opening_balance, current_total_debit, current_total_credit, entries, closing_balance]
+      properties:
+        customer:
+          $ref: "#/components/schemas/Customer"
+        start_date:
+          type: string
+          format: date-time
+        end_date:
+          type: string
+          format: date-time
+        opening_balance:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+        current_total_debit:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+        current_total_credit:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerLedgerEntry"
+        closing_balance:
+          type: string
+          pattern: "^-?[0-9]+\\.[0-9]{2}$"
+    ExpenseRecord:
+      type: object
+      required: [transaction_id, description, amount, category, date, payment_method, created_at]
+      properties:
+        transaction_id:
+          type: integer
+          format: int64
+        description:
+          type: string
+        amount:
+          type: string
+          pattern: "^[0-9]+\\.[0-9]{2}$"
+        category:
+          $ref: "#/components/schemas/ExpenseCategory"
+        date:
+          type: string
+          format: date-time
+        payment_method:
+          $ref: "#/components/schemas/ExpensePaymentMethod"
+        created_by_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    ExpenseCategory:
+      type: string
+      enum: ["Site Expenses", "Office Expenses", "Employee Salary", "Maintenance & Repairs", "Travel & Conveyance", Other]
+    ExpensePaymentMethod:
+      type: string
+      enum: [Cash, UPI, "Bank Transfer", Cheque, Other]
+    CreateExpenseRequest:
+      type: object
+      required: [amount, category, date, description, payment_method]
+      properties:
+        description:
+          type: string
+          minLength: 1
+        amount:
+          type: string
+          pattern: "^[0-9]+(\\.[0-9]{1,2})?$"
+          example: "1250.75"
+        category:
+          $ref: "#/components/schemas/ExpenseCategory"
+        date:
+          type: string
+          format: date
+        payment_method:
+          $ref: "#/components/schemas/ExpensePaymentMethod"
+    CustomerPaymentRequest:
+      type: object
+      required: [amount_received, tds_amount, payment_date]
+      properties:
+        amount_received:
+          type: string
+          pattern: "^[0-9]+(\\.[0-9]{1,2})?$"
+        tds_amount:
+          type: string
+          pattern: "^[0-9]+(\\.[0-9]{1,2})?$"
+          description: Use 0 when no TDS was deducted.
+        payment_date:
+          type: string
+          format: date
+        payment_method:
+          type: string
+          enum: [Cash, UPI, Bank Transfer, Cheque, Other]
+          description: Required when amount_received is greater than zero.
+        remarks:
+          type: string
     Accounting:
       type: object
       required: [acc_id, short_desc, amount, detail_desc, date, status]
@@ -1263,6 +2609,47 @@ components:
           type: string
         data:
           $ref: "#/components/schemas/Customer"
+    CustomerFinancialSummaryResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+        data:
+          type: object
+          required: [customer, summary]
+          properties:
+            customer:
+              $ref: "#/components/schemas/Customer"
+            summary:
+              $ref: "#/components/schemas/CustomerFinancialSummary"
+    CustomerPaymentResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/CustomerPaymentRecord"
+    CustomerLedgerResponse:
+      type: object
+      required: [success, message, data, pagination]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/CustomerLedger"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
     BillResponse:
       type: object
       required: [success, message, data]
@@ -1274,6 +2661,25 @@ components:
           type: string
         data:
           $ref: "#/components/schemas/Bill"
+    CreatedBillResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+        data:
+          allOf:
+            - $ref: "#/components/schemas/Bill"
+            - type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/BillItem"
     BillItemResponse:
       type: object
       required: [success, message, data]
@@ -1296,6 +2702,28 @@ components:
           type: string
         data:
           $ref: "#/components/schemas/Accounting"
+    AccountingSummaryResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/AccountingSummary"
+    ExpenseResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/ExpenseRecord"
     CustomerList:
       type: object
       required: [success, message, data, pagination]
@@ -1309,6 +2737,66 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Customer"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+    IncomeList:
+      type: object
+      required: [success, message, data, pagination]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/IncomeRecord"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+    ExpenseList:
+      type: object
+      required: [success, message, data, pagination]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpenseRecord"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+    AccountingHistoryList:
+      type: object
+      required: [success, message, data, pagination]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountingHistoryRecord"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+    CustomerPaymentList:
+      type: object
+      required: [success, message, data, pagination]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerPaymentRecord"
         pagination:
           $ref: "#/components/schemas/Pagination"
     BillList:

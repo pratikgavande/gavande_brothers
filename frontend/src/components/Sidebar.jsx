@@ -1,8 +1,10 @@
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../context/useAuth.js'
 
 const navigation = [
   { label: 'Overview', path: '/', icon: 'bi-grid-1x2' },
   { label: 'Customer Management', path: '/customers', icon: 'bi-people' },
+  { label: 'Ledger', path: '/ledger', icon: 'bi-book-half' },
   { label: 'Bills', path: '/bills', icon: 'bi-receipt' },
   { label: 'Bill items', path: '/bill-items', icon: 'bi-list-check' },
   { label: 'Accounting', path: '/accounting', icon: 'bi-journal-text' },
@@ -10,12 +12,15 @@ const navigation = [
 ]
 
 function Sidebar({ isOpen, onNavigate }) {
+  const { user } = useAuth()
+  const visibleNavigation = navigation.filter(
+    (item) => item.path !== '/accounting' || user?.role?.code === 'superadmin',
+  )
+
   return (
     <aside className={`sidebar d-flex flex-column ${isOpen ? 'is-open' : ''}`}>
-      <div className="d-flex align-items-center gap-3 px-2">
-        <span className="brand-mark" aria-hidden="true">
-          <i className="bi bi-compass" />
-        </span>
+      <div className="sidebar-brand d-flex align-items-center gap-2">
+        <img className="brand-logo" src="/logo.png" alt="Gavande Brothers logo" />
         <div>
           <div className="brand-name">Gavande Bros</div>
           <div className="brand-caption">Billing management</div>
@@ -24,7 +29,7 @@ function Sidebar({ isOpen, onNavigate }) {
 
       <div className="nav-section-label">Workspace</div>
       <nav className="nav flex-column" aria-label="Main navigation">
-        {navigation.map((item) => (
+        {visibleNavigation.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}

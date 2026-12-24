@@ -1,0 +1,22 @@
+:root {
+  --gb-main-background: #f1f3f5;
+}
+
+html,
+body,
+#root {
+  background: var(--gb-main-background);
+}
+
+.workspace {
+  background: var(--gb-main-background);
+}
+
+.workspace .dashboard-page,
+.workspace .customer-page,
+.workspace .bill-page,
+.workspace .bill-item-details-page,
+.workspace .accounting-page,
+.workspace .profile-page {
+  background-color: var(--gb-main-background);
+}

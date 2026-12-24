@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import CustomerForm from '../components/CustomerForm.jsx'
 import {
   customerToForm,
@@ -63,7 +63,6 @@ function CustomerFormPage({ mode }) {
           gst_no: values.gst_no,
           email: values.email,
           address: values.address,
-          status: Number(values.status),
         })
         navigate('/customers', {
           replace: true,
@@ -118,26 +117,31 @@ function CustomerFormPage({ mode }) {
           <span className="customer-state-icon error">
             <i className="bi bi-exclamation-circle" aria-hidden="true" />
           </span>
-          <h3>Invalid customer ID</h3>
-          <p>Customer ID must be a positive 32-bit integer.</p>
-          <Link className="btn btn-outline-secondary btn-sm" to="/customers">
-            Return to customers
-          </Link>
+          <h3>Invalid customer reference</h3>
+          <p>The customer reference is not valid.</p>
         </div>
       </section>
     )
   }
 
   return (
-    <section className="customer-page">
-      <div className="customer-page-heading mb-4">
-        <div className="page-eyebrow mb-2">Customer directory</div>
-        <h1 className="page-title mb-2">{title}</h1>
-        <p className="customer-page-subtitle mb-0">
-          {isCreate
-            ? 'Enter the customer details required by the billing system.'
-            : 'Update only the customer details that need to change.'}
-        </p>
+    <section className="customer-page customer-form-page">
+      <div className="customer-form-page-heading">
+        <div className="customer-form-heading-copy">
+          <h1 className="page-title mb-2">{title}</h1>
+          <p className="customer-page-subtitle mb-0">
+            {isCreate
+              ? 'Enter the customer details to add them to your system.'
+              : 'Update the customer details in your system.'}
+          </p>
+        </div>
+        <div aria-hidden="true" className="customer-form-illustration">
+          <i className="bi bi-person-fill customer-form-person-dark" />
+          <i className="bi bi-person-fill customer-form-person-gold" />
+          <span className="customer-form-illustration-add">
+            <i className="bi bi-plus-lg" />
+          </span>
+        </div>
       </div>
 
       <div className="customer-form-card">
@@ -154,17 +158,15 @@ function CustomerFormPage({ mode }) {
             </span>
             <h3>Customer could not be loaded</h3>
             <p>{errorMessage}</p>
-            <Link className="btn btn-outline-secondary btn-sm" to="/customers">
-              Return to customers
-            </Link>
           </div>
         ) : (
           <>
-            <div className="customer-form-card-heading">
-              <h2 className="customer-section-title mb-1">Customer information</h2>
-              <p className="customer-section-caption mb-0">
-                Fields marked with <span className="text-danger">*</span> are required by the API.
-              </p>
+            <div className="customer-form-card-heading customer-form-section-heading">
+              <span className="customer-form-section-icon" aria-hidden="true">
+                <i className="bi bi-person-fill-add" />
+                <span>Customer Information</span>
+              </span>
+              <span aria-hidden="true" className="customer-form-section-divider" />
             </div>
             <CustomerForm
               errorMessage={errorMessage}

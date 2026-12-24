@@ -44,6 +44,7 @@ func (s *Service) Load(billID int32) (Document, error) {
 
 	document.Items = make([]models.BillItem, 0)
 	if err := s.db.Where("`billId` = ?", document.Bill.BillID).
+		Where("`name` NOT IN ?", []string{models.CGSTSummaryName, models.SGSTSummaryName}).
 		Order("`itemId` ASC").
 		Find(&document.Items).Error; err != nil {
 		return Document{}, err

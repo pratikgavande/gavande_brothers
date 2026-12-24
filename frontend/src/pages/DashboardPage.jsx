@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import BillActions from '../components/BillActions.jsx'
 import { useAuth } from '../context/useAuth.js'
 import { getDashboardRecords } from '../services/dashboardService.js'
+import { formatDisplayDate } from '../services/dateFormat.js'
 import './DashboardPage.css'
 
 const currencyFormatter = new Intl.NumberFormat('en-IN', {
@@ -10,85 +12,52 @@ const currencyFormatter = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 0,
 })
 
-const dateFormatter = new Intl.DateTimeFormat('en-IN', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-})
+const RECENT_BILLS_PAGE_SIZE = 5
 
 const summaryCards = [
   {
     key: 'customers',
-    label: 'Total customers',
-    icon: 'bi-people',
-    color: 'blue',
+    label: 'Total Customers',
+    icon: 'bi-people-fill',
+    color: 'balance',
   },
-  { key: 'bills', label: 'Total bills', icon: 'bi-receipt', color: 'violet' },
-  {
-    key: 'billed',
-    label: 'Total billed amount',
-    icon: 'bi-wallet2',
-    color: 'gold',
-    format: 'currency',
-  },
-  {
-    key: 'received',
-    label: 'Total amount received',
-    icon: 'bi-cash-stack',
-    color: 'green',
-    format: 'currency',
-  },
-  {
-    key: 'pending',
-    label: 'Total pending amount',
-    icon: 'bi-hourglass-split',
-    color: 'rose',
-    format: 'currency',
-  },
+  { key: 'bills', label: 'Total Bills', icon: 'bi-file-earmark-text', color: 'balance' },
 ]
 
 const quickActions = [
   {
     title: 'Add New Customer',
-    description: 'Create a customer record',
+    description: 'Create a customer record.',
     path: '/customers/new',
     icon: 'bi-person-plus',
-    color: 'blue',
+    color: 'income',
   },
   {
     title: 'Create New Bill',
-    description: 'Bill module placeholder',
-    path: '/bills',
+    description: 'Create a bill for an existing customer.',
+    path: '/bills/new',
     icon: 'bi-file-earmark-plus',
-    color: 'gold',
+    color: 'expense',
   },
   {
-    title: 'View All Bills',
-    description: 'Open the bills section',
-    path: '/bills',
-    icon: 'bi-receipt',
-    color: 'violet',
+    title: 'Record Payment',
+    description: 'Record customer payments in ledger.',
+    path: '/ledger/payment',
+    icon: 'bi-wallet2',
+    color: 'balance',
   },
   {
-    title: 'View All Customers',
-    description: 'Open the customer directory',
-    path: '/customers',
-    icon: 'bi-people',
-    color: 'green',
+    title: 'Add Expense',
+    description: 'Add a business expense.',
+    path: '/accounting/expenses/new',
+    icon: 'bi-wallet2',
+    color: 'date',
+    requiresSuperAdmin: true,
   },
 ]
 
 function formatCurrency(value) {
   return currencyFormatter.format(value)
-}
-
-function formatBillDate(value) {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date)
-}
-
-function formatBillStatus(status) {
-  return `Status ${status}`
 }
 
 function getDashboardError(error) {
@@ -109,18 +78,12 @@ function calculateTotals(customers, bills) {
   const totals = bills.reduce(
     (result, bill) => {
       result.billed += bill.amount
-      result.received += bill.amount_received
-      result.pending += bill.amount_pending
       return result
     },
-    { billed: 0, received: 0, pending: 0 },
+    { billed: 0 },
   )
 
-  if (
-    !Number.isSafeInteger(totals.billed) ||
-    !Number.isSafeInteger(totals.received) ||
-    !Number.isSafeInteger(totals.pending)
-  ) {
+  if (!Number.isSafeInteger(totals.billed)) {
     throw new Error('The bill totals exceed the safe range for display.')
   }
 
@@ -143,14 +106,16 @@ function SummaryCard({ card, value, loading }) {
       <div className={`dashboard-stat-icon ${card.color}`}>
         <i className={`bi ${card.icon}`} aria-hidden="true" />
       </div>
-      <div className="dashboard-stat-label">{card.label}</div>
-      {loading ? (
-        <div className="placeholder-glow mt-2" aria-label="Loading statistic">
-          <span className="placeholder col-7 dashboard-stat-placeholder" />
-        </div>
-      ) : (
-        <div className="dashboard-stat-value">{displayValue}</div>
-      )}
+      <div className="dashboard-stat-copy">
+        <div className="dashboard-stat-label">{card.label}</div>
+        {loading ? (
+          <div className="placeholder-glow mt-2" aria-label="Loading statistic">
+            <span className="placeholder col-7 dashboard-stat-placeholder" />
+          </div>
+        ) : (
+          <div className="dashboard-stat-value">{displayValue}</div>
+        )}
+      </div>
     </article>
   )
 }
@@ -161,6 +126,7 @@ function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  const [recentBillsPage, setRecentBillsPage] = useState(1)
 
   const refreshDashboard = useCallback(() => {
     setIsLoading(true)
@@ -204,33 +170,30 @@ function DashboardPage() {
       dashboard?.bills
         .slice()
         .sort((left, right) => right.bill_id - left.bill_id)
-        .slice(0, 5) ?? [],
+        ?? [],
     [dashboard?.bills],
   )
-
-  const greetingName = user?.full_name?.trim().split(/\s+/)[0] || 'Gavande Bros'
+  const recentBillsPageCount = Math.max(
+    1,
+    Math.ceil(recentBills.length / RECENT_BILLS_PAGE_SIZE),
+  )
+  const currentRecentBillsPage = Math.min(recentBillsPage, recentBillsPageCount)
+  const firstRecentBill =
+    recentBills.length === 0 ? 0 : (currentRecentBillsPage - 1) * RECENT_BILLS_PAGE_SIZE + 1
+  const lastRecentBill = Math.min(
+    currentRecentBillsPage * RECENT_BILLS_PAGE_SIZE,
+    recentBills.length,
+  )
+  const pageRecentBills = recentBills.slice(firstRecentBill - 1, lastRecentBill)
+  const visibleQuickActions =
+    user?.role?.code === 'superadmin'
+      ? quickActions
+      : quickActions.filter((action) => !action.requiresSuperAdmin)
+  const quickActionColumnClass =
+    visibleQuickActions.length === 4 ? 'col-12 col-sm-6 col-xl-3' : 'col-12 col-sm-6 col-xl-4'
 
   return (
     <section className="dashboard-page">
-      <div className="dashboard-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-        <div>
-          <div className="page-eyebrow mb-2">Gavande Bros</div>
-          <h1 className="page-title mb-2">Welcome, {greetingName}</h1>
-          <p className="dashboard-subtitle mb-0">
-            Here is an overview of your billing business.
-          </p>
-        </div>
-        <button
-          className="btn btn-outline-secondary dashboard-refresh"
-          disabled={isLoading}
-          onClick={refreshDashboard}
-          type="button"
-        >
-          <i className={`bi bi-arrow-clockwise me-2 ${isLoading ? 'dashboard-spinning' : ''}`} aria-hidden="true" />
-          Refresh
-        </button>
-      </div>
-
       {errorMessage && (
         <div className="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-3" role="alert">
           <span>
@@ -249,9 +212,25 @@ function DashboardPage() {
 
       {!errorMessage && (
         <>
-          <div className="row g-3 g-xl-4 mb-4">
+          <div className="row g-3 dashboard-actions-grid mb-4">
+            {visibleQuickActions.map((action) => (
+              <div className={quickActionColumnClass} key={action.title}>
+                <Link className={`dashboard-action-card ${action.color}`} to={action.path}>
+                  <span className={`dashboard-action-icon ${action.color}`}>
+                    <i className={`bi ${action.icon}`} aria-hidden="true" />
+                  </span>
+                  <span className="dashboard-action-copy">
+                    <span className="dashboard-action-title">{action.title}</span>
+                    <span className="dashboard-action-description">{action.description}</span>
+                  </span>
+                </Link>
+              </div>
+            ))}
+          </div>
+
+          <div className="row g-3 g-xl-3 dashboard-stats-grid mb-4">
             {summaryCards.map((card) => (
-              <div className="col-12 col-sm-6 col-xl" key={card.key}>
+              <div className="col-12 col-sm-6" key={card.key}>
                 <SummaryCard
                   card={card}
                   loading={isLoading}
@@ -264,13 +243,18 @@ function DashboardPage() {
           <div className="dashboard-section-card mb-4">
             <div className="dashboard-section-header d-flex flex-wrap align-items-center justify-content-between gap-3">
               <div>
-                <h2 className="dashboard-section-title mb-1">Recent bills</h2>
+                <h2 className="dashboard-section-title mb-1">
+                  <span className="dashboard-section-icon" aria-hidden="true">
+                    <i className="bi bi-file-earmark-text" />
+                  </span>
+                  Recent Bills
+                </h2>
                 <p className="dashboard-section-caption mb-0">
                   Latest bills from your billing records
                 </p>
               </div>
               <Link className="dashboard-text-link" to="/bills">
-                View all bills <i className="bi bi-arrow-up-right ms-1" aria-hidden="true" />
+                View all bills <i className="bi bi-arrow-right ms-1" aria-hidden="true" />
               </Link>
             </div>
 
@@ -290,8 +274,8 @@ function DashboardPage() {
                     ? 'There are no customers or bills in the available records yet.'
                     : 'There are no bill records to show yet.'}
                 </p>
-                <Link className="btn btn-outline-primary btn-sm" to="/bills">
-                  Open bills placeholder
+                <Link className="btn accounting-row-action" to="/bills/new">
+                  Create a bill
                 </Link>
               </div>
             ) : (
@@ -299,39 +283,44 @@ function DashboardPage() {
                 <table className="table dashboard-bills-table align-middle mb-0">
                   <thead>
                     <tr>
-                      <th scope="col">Bill number</th>
+                      <th scope="col">Bill Number</th>
                       <th scope="col">Customer</th>
-                      <th scope="col">Bill date</th>
-                      <th className="text-end" scope="col">Amount</th>
-                      <th className="text-end" scope="col">Received</th>
-                      <th className="text-end" scope="col">Pending</th>
-                      <th scope="col">Status</th>
-                      <th scope="col"><span className="visually-hidden">Action</span></th>
+                      <th scope="col">Bill Date</th>
+                      <th scope="col">Amount</th>
+                      <th scope="col" className="text-center">Action</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {recentBills.map((bill) => (
+                    {pageRecentBills.map((bill) => (
                       <tr key={bill.bill_id}>
                         <td className="dashboard-bill-number">#{bill.bill_no}</td>
                         <td className="dashboard-customer-cell">
                           {customerNames.get(bill.customer_id) ?? 'Customer unavailable'}
                         </td>
-                        <td className="text-nowrap">{formatBillDate(bill.date)}</td>
-                        <td className="text-end text-nowrap">{formatCurrency(bill.amount)}</td>
-                        <td className="text-end text-nowrap">{formatCurrency(bill.amount_received)}</td>
-                        <td className="text-end text-nowrap">{formatCurrency(bill.amount_pending)}</td>
+                        <td className="text-nowrap">{formatDisplayDate(bill.date)}</td>
+                        <td className="text-nowrap">{formatCurrency(bill.amount)}</td>
                         <td>
-                          <span className="dashboard-status">{formatBillStatus(bill.status)}</span>
-                        </td>
-                        <td className="text-end">
-                          <Link
-                            aria-label={`Open bills placeholder for bill ${bill.bill_no}`}
-                            className="dashboard-view-link"
-                            to="/bills"
-                            title="Bill detail page is not implemented yet"
-                          >
-                            <i className="bi bi-arrow-up-right" aria-hidden="true" />
-                          </Link>
+                          <div className="dashboard-bill-actions">
+                            <Link
+                              className="overview-row-action view"
+                              to={`/bills/${bill.bill_id}`}
+                            >
+                              <i className="bi bi-eye-fill" aria-hidden="true" />
+                              <span>View</span>
+                            </Link>
+                            <Link
+                              className="overview-row-action edit"
+                              to={`/bills/${bill.bill_id}/edit`}
+                            >
+                              <i className="bi bi-pencil-fill" aria-hidden="true" />
+                              <span>Edit</span>
+                            </Link>
+                            <BillActions
+                              bill={bill}
+                              compact
+                              showPDFLabel
+                            />
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -339,37 +328,37 @@ function DashboardPage() {
                 </table>
               </div>
             )}
-          </div>
-
-          <div className="dashboard-section-header mb-3">
-            <h2 className="dashboard-section-title mb-1">Quick actions</h2>
-            <p className="dashboard-section-caption mb-0">
-              Shortcuts to the customer and bill sections
-            </p>
-          </div>
-          <div className="row g-3">
-            {quickActions.map((action) => (
-              <div className="col-12 col-sm-6 col-xl-3" key={action.title}>
-                <Link className="dashboard-action-card" to={action.path}>
-                  <span className={`dashboard-action-icon ${action.color}`}>
-                    <i className={`bi ${action.icon}`} aria-hidden="true" />
-                  </span>
-                  <span className="dashboard-action-copy">
-                    <span className="dashboard-action-title">{action.title}</span>
-                    <span className="dashboard-action-description">{action.description}</span>
-                  </span>
-                  <i className="bi bi-arrow-right dashboard-action-arrow" aria-hidden="true" />
-                </Link>
+            {!isLoading && recentBills.length > 0 && (
+              <div className="dashboard-recent-pagination">
+                <span>
+                  Showing {firstRecentBill} to {lastRecentBill} of {recentBills.length} bills
+                </span>
+                <div className="dashboard-recent-pagination-controls">
+                  <button
+                    aria-label="Previous recent bills page"
+                    className="btn"
+                    disabled={currentRecentBillsPage <= 1}
+                    onClick={() => setRecentBillsPage(currentRecentBillsPage - 1)}
+                    type="button"
+                  >
+                    <i className="bi bi-chevron-left" aria-hidden="true" />
+                  </button>
+                  <span>{currentRecentBillsPage}</span>
+                  <button
+                    aria-label="Next recent bills page"
+                    className="btn"
+                    disabled={currentRecentBillsPage >= recentBillsPageCount}
+                    onClick={() => setRecentBillsPage(currentRecentBillsPage + 1)}
+                    type="button"
+                  >
+                    <i className="bi bi-chevron-right" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-            ))}
+            )}
           </div>
-        </>
-      )}
 
-      {!isLoading && !errorMessage && dashboard && (
-        <p className="dashboard-data-note mt-3 mb-0">
-          Summary totals use all records across the API pages. Customer and bill data are read-only here.
-        </p>
+        </>
       )}
     </section>
   )

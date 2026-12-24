@@ -2,22 +2,36 @@ import { useState } from 'react'
 import { validateCustomerForm } from './customerFormUtils.js'
 
 const editableFields = [
-  { name: 'name', label: 'Customer name', required: true, maxLength: 250 },
-  { name: 'mobile', label: 'Mobile number', required: true, maxLength: 250 },
+  {
+    name: 'name',
+    label: 'Customer Name',
+    placeholder: 'Enter customer name',
+    icon: 'person',
+    required: true,
+    maxLength: 250,
+  },
+  {
+    name: 'mobile',
+    label: 'Mobile Number',
+    placeholder: 'Enter mobile number',
+    icon: 'telephone-fill',
+    required: true,
+    maxLength: 250,
+  },
   {
     name: 'gst_no',
-    label: 'GST number',
+    label: 'GST Number',
+    placeholder: 'Enter GST number (optional)',
+    icon: 'file-earmark-text',
     maxLength: 250,
-    requiredInRequest: true,
-    hint: 'Required field; leave blank if unavailable.',
   },
   {
     name: 'email',
-    label: 'Email address',
+    label: 'Email Address',
+    placeholder: 'Enter email address (optional)',
+    icon: 'envelope',
     maxLength: 250,
-    requiredInRequest: true,
     type: 'email',
-    hint: 'Required field; leave blank if unavailable.',
   },
 ]
 
@@ -41,7 +55,7 @@ function CustomerForm({
 
   function handleSubmit(event) {
     event.preventDefault()
-    const message = validateCustomerForm(values, { includeStatus: isCreate })
+    const message = validateCustomerForm(values)
     if (message) {
       setValidationMessage(message)
       return
@@ -58,71 +72,55 @@ function CustomerForm({
         </div>
       )}
 
-      <div className="row g-3">
+      <div className="row g-3 customer-form-fields">
         {editableFields.map((field) => (
           <div className="col-12 col-md-6" key={field.name}>
             <label className="form-label" htmlFor={`customer-${field.name}`}>
               {field.label}
-              {(field.required || (isCreate && field.requiredInRequest)) && (
+              {(field.required || field.name === 'gst_no' || field.name === 'email') && (
                 <span className="text-danger ms-1">*</span>
               )}
             </label>
-            <input
-              autoComplete={field.name === 'email' ? 'email' : 'off'}
-              className="form-control customer-form-control"
-              id={`customer-${field.name}`}
-              maxLength={field.maxLength}
-              name={field.name}
-              onChange={updateField}
-              required={field.required}
-              type={field.type ?? 'text'}
-              value={values[field.name]}
-            />
-            {field.name === 'mobile' && (
-              <div className="form-text">Use the mobile number format your business uses.</div>
-            )}
-            {field.hint && <div className="form-text">{field.hint}</div>}
+            <div className="customer-form-input-wrap">
+              <span aria-hidden="true" className="customer-form-input-icon">
+                <i className={`bi bi-${field.icon}`} />
+              </span>
+              <input
+                autoComplete={field.name === 'email' ? 'email' : 'off'}
+                className="form-control customer-form-control"
+                id={`customer-${field.name}`}
+                maxLength={field.maxLength}
+                name={field.name}
+                onChange={updateField}
+                placeholder={field.placeholder}
+                required={field.required}
+                type={field.type ?? 'text'}
+                value={values[field.name]}
+              />
+            </div>
           </div>
         ))}
 
         <div className="col-12">
           <label className="form-label" htmlFor="customer-address">
-            Address
-            {isCreate && <span className="text-danger ms-1">*</span>}{' '}
-            <span className="text-muted fw-normal">(may be blank)</span>
+            Address <span className="text-danger">*</span> (may be blank)
           </label>
-          <textarea
-            className="form-control customer-form-control"
-            id="customer-address"
-            name="address"
-            onChange={updateField}
-            rows={3}
-            value={values.address}
-          />
+          <div className="customer-form-input-wrap customer-form-address-wrap">
+            <span aria-hidden="true" className="customer-form-input-icon">
+              <i className="bi bi-geo-alt" />
+            </span>
+            <textarea
+              className="form-control customer-form-control"
+              id="customer-address"
+              name="address"
+              onChange={updateField}
+              placeholder="Enter customer address..."
+              rows={2}
+              value={values.address}
+            />
+          </div>
         </div>
 
-        {isCreate && (
-          <div className="col-12 col-md-6">
-            <label className="form-label" htmlFor="customer-status">
-              Status <span className="text-danger ms-1">*</span>
-            </label>
-            <input
-              className="form-control customer-form-control"
-              id="customer-status"
-              max={127}
-              min={-128}
-              name="status"
-              onChange={updateField}
-              required
-              step="1"
-              type="number"
-              value={values.status}
-            />
-            <div className="form-text">
-              Stored numeric status (-128 to 127); status meanings are defined by the backend data.
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="customer-form-footer d-flex flex-wrap justify-content-end gap-2 mt-4">
@@ -142,8 +140,8 @@ function CustomerForm({
             </>
           ) : (
             <>
-              <i className={`bi ${isCreate ? 'bi-person-plus' : 'bi-check2'} me-2`} aria-hidden="true" />
-              {isCreate ? 'Create customer' : 'Save changes'}
+              <i className={`bi ${isCreate ? 'bi-person-plus-fill' : 'bi-check2'} me-2`} aria-hidden="true" />
+              {isCreate ? 'Create Customer' : 'Save Changes'}
             </>
           )}
         </button>

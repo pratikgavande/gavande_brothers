@@ -37,7 +37,7 @@ func run() error {
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
 	authService := auth.NewService(db, []byte(cfg.JWTSecret))
-	routes.Register(router, db, authService, []byte(cfg.JWTSecret), cfg.SMTP)
+	routes.Register(router, db, authService, []byte(cfg.JWTSecret), cfg.SMTP, cfg.Invoice)
 
 	log.Printf("billing API listening on :%s", cfg.Port)
 	return router.Run(":" + cfg.Port)

@@ -5,7 +5,6 @@ export function emptyCustomerForm() {
     gst_no: '',
     email: '',
     address: '',
-    status: '',
   }
 }
 
@@ -16,11 +15,10 @@ export function customerToForm(customer) {
     gst_no: customer.gst_no,
     email: customer.email,
     address: customer.address,
-    status: String(customer.status),
   }
 }
 
-export function validateCustomerForm(values, { includeStatus = false } = {}) {
+export function validateCustomerForm(values) {
   if (!values.name.trim()) return 'Customer name is required.'
   if (values.name.length > 250) return 'Customer name must not exceed 250 characters.'
   if (!values.mobile.trim()) return 'Mobile number is required.'
@@ -32,14 +30,6 @@ export function validateCustomerForm(values, { includeStatus = false } = {}) {
   }
   if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
     return 'Enter a valid email address or leave this field blank.'
-  }
-  if (
-    includeStatus &&
-    (!/^-?\d+$/.test(values.status) ||
-      Number(values.status) < -128 ||
-      Number(values.status) > 127)
-  ) {
-    return 'Status must be an integer from -128 to 127.'
   }
   return ''
 }

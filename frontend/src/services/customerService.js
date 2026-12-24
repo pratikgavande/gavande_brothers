@@ -3,16 +3,18 @@ import apiClient from './apiClient.js'
 const PAGE_LIMIT = 10
 const MAX_CUSTOMER_ID = 2_147_483_647
 
-export function getCustomerErrorMessage(error, { operation = 'load', customerID } = {}) {
+export function getCustomerErrorMessage(error, { operation = 'load' } = {}) {
   if (error.response?.status === 401) {
     return 'Your session has expired. Sign in again to continue.'
   }
   if (error.response?.status === 404) {
-    const id = customerID ?? error.config?.url?.match(/\/customers\/(\d+)$/)?.[1]
-    if (operation === 'update') {
-      return `The API could not find customer${id ? ` #${id}` : ''} while updating it. Verify the customer_id shown in the customer list and that the backend is connected to the database containing that record.`
+    if (operation === 'create') {
+      return 'The customer creation endpoint could not be found. Check that the backend is running the expected API.'
     }
-    return `The API could not find customer${id ? ` #${id}` : ''} while loading its details. Verify the customer_id shown in the customer list and that the backend is connected to the database containing that record.`
+    if (operation === 'update') {
+      return 'The API could not find this customer while updating it. Verify that the backend is connected to the database containing this record.'
+    }
+    return 'The API could not find this customer while loading its details. Verify that the backend is connected to the database containing this record.'
   }
   if (!error.response) {
     return 'Could not connect to the server. Check that the backend is running and try again.'
@@ -47,22 +49,19 @@ function validateCustomer(customer) {
     customer.customer_id > MAX_CUSTOMER_ID ||
     !['name', 'mobile', 'gst_no', 'email', 'address'].every(
       (field) => typeof customer[field] === 'string',
-    ) ||
-    !Number.isInteger(customer.status) ||
-    customer.status < -128 ||
-    customer.status > 127
+    )
   ) {
     throw new Error('The customer API returned an unexpected customer record.')
   }
   return customer
 }
 
-function validateCustomerList(response, expectedPage) {
+function validateCustomerList(response, expectedPage, expectedLimit) {
   const body = assertEnvelope(response, 'customer list', true)
   const { page, limit, total } = body.pagination
   if (
     page !== expectedPage ||
-    limit !== PAGE_LIMIT ||
+    limit !== expectedLimit ||
     total < 0 ||
     body.data.length !== Math.max(0, Math.min(limit, total - (page - 1) * limit))
   ) {
@@ -77,8 +76,8 @@ function validateCustomerList(response, expectedPage) {
 }
 
 function validatePayload(payload, { partial = false } = {}) {
-  const required = ['name', 'mobile', 'gst_no', 'email', 'address', 'status']
-  const allowed = new Set(partial ? required.slice(0, 5) : required)
+  const required = ['name', 'mobile', 'gst_no', 'email', 'address']
+  const allowed = new Set(required)
   const keys = Object.keys(payload)
   if (
     keys.length === 0 ||
@@ -111,23 +110,25 @@ function validatePayload(payload, { partial = false } = {}) {
   ) {
     throw new Error('mobile must not be blank.')
   }
-  if (
-    (!partial || Object.hasOwn(payload, 'status')) &&
-    (!Number.isInteger(payload.status) || payload.status < -128 || payload.status > 127)
-  ) {
-    throw new Error('status must be an integer from -128 to 127.')
-  }
 }
 
-export async function fetchCustomers({ page = 1, search = '', signal } = {}) {
+export async function fetchCustomers({
+  page = 1,
+  search = '',
+  limit = PAGE_LIMIT,
+  signal,
+} = {}) {
   if (!Number.isSafeInteger(page) || page < 1) {
     throw new Error('page must be a positive integer.')
   }
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+    throw new Error('limit must be an integer between 1 and 100.')
+  }
   const response = await apiClient.get('/customers', {
-    params: { page, limit: PAGE_LIMIT, ...(search ? { search } : {}) },
+    params: { page, limit, ...(search ? { search } : {}) },
     signal,
   })
-  return validateCustomerList(response, page)
+  return validateCustomerList(response, page, limit)
 }
 
 export async function fetchCustomer(id, { signal } = {}) {
@@ -137,7 +138,7 @@ export async function fetchCustomer(id, { signal } = {}) {
     customerID < 1 ||
     customerID > MAX_CUSTOMER_ID
   ) {
-    throw new Error('Customer ID must be a positive 32-bit integer.')
+    throw new Error('Customer reference must be a valid positive integer.')
   }
   const response = await apiClient.get(`/customers/${customerID}`, { signal })
   const body = assertEnvelope(response, 'customer detail')
@@ -147,7 +148,7 @@ export async function fetchCustomer(id, { signal } = {}) {
 export async function fetchCustomerBills(customerID, { signal } = {}) {
   const id = Number(customerID)
   if (!Number.isSafeInteger(id) || id < 1 || id > MAX_CUSTOMER_ID) {
-    throw new Error('Customer ID must be a positive 32-bit integer.')
+    throw new Error('Customer reference must be a valid positive integer.')
   }
   const response = await apiClient.get('/bills', {
     params: { page: 1, limit: 5, customerId: id },
@@ -167,9 +168,10 @@ export async function fetchCustomerBills(customerID, { signal } = {}) {
     if (
       bill.customer_id !== id ||
       !Number.isSafeInteger(bill.bill_id) ||
-      !Number.isSafeInteger(bill.bill_no) ||
+      typeof bill.bill_no !== 'string' ||
+      bill.bill_no.length === 0 ||
+      bill.bill_no.length > 20 ||
       !Number.isInteger(bill.amount) ||
-      !Number.isInteger(bill.amount_pending) ||
       typeof bill.date !== 'string' ||
       Number.isNaN(Date.parse(bill.date))
     ) {
@@ -197,7 +199,7 @@ export async function updateCustomer(id, payload) {
     customerID < 1 ||
     customerID > MAX_CUSTOMER_ID
   ) {
-    throw new Error('Customer ID must be a positive 32-bit integer.')
+    throw new Error('Customer reference must be a valid positive integer.')
   }
   const response = await apiClient.patch(`/customers/${customerID}`, payload)
   const body = assertEnvelope(response, 'update customer')

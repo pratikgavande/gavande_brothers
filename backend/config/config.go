@@ -14,6 +14,13 @@ type Config struct {
 	MySQLDSN  string
 	JWTSecret string
 	SMTP      SMTPConfig
+	Invoice   InvoiceConfig
+}
+
+type InvoiceConfig struct {
+	BankAccountName   string
+	BankAccountNumber string
+	BankIFSC          string
 }
 
 type SMTPConfig struct {
@@ -62,6 +69,11 @@ func Load() (Config, error) {
 			Username: strings.TrimSpace(os.Getenv("SMTP_USERNAME")),
 			Password: os.Getenv("SMTP_PASSWORD"),
 			From:     strings.TrimSpace(os.Getenv("SMTP_FROM")),
+		},
+		Invoice: InvoiceConfig{
+			BankAccountName:   strings.TrimSpace(os.Getenv("INVOICE_BANK_ACCOUNT_NAME")),
+			BankAccountNumber: strings.TrimSpace(os.Getenv("INVOICE_BANK_ACCOUNT_NUMBER")),
+			BankIFSC:          strings.TrimSpace(os.Getenv("INVOICE_BANK_IFSC")),
 		},
 	}, nil
 }

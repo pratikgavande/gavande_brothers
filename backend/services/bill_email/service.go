@@ -31,7 +31,7 @@ func NewService(smtpConfig config.SMTPConfig) *Service {
 	return &Service{smtp: smtpConfig}
 }
 
-func (s *Service) SendBill(ctx context.Context, recipient string, billNo int64, pdf []byte) error {
+func (s *Service) SendBill(ctx context.Context, recipient string, billNo string, pdf []byte) error {
 	if !s.smtp.Configured() {
 		return ErrNotConfigured
 	}
@@ -56,13 +56,13 @@ func (s *Service) SendBill(ctx context.Context, recipient string, billNo int64, 
 	return s.send(ctx, port, from.Address, to.Address, message)
 }
 
-func buildMessage(from, to *mail.Address, billNo int64, pdf []byte) ([]byte, error) {
+func buildMessage(from, to *mail.Address, billNo string, pdf []byte) ([]byte, error) {
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	headers := make(textproto.MIMEHeader)
 	headers.Set("From", from.String())
 	headers.Set("To", to.String())
-	headers.Set("Subject", fmt.Sprintf("Your Gavande Bros bill #%d", billNo))
+	headers.Set("Subject", fmt.Sprintf("Your Gavande Bros bill #%s", billNo))
 	headers.Set("MIME-Version", "1.0")
 	headers.Set("Content-Type", "multipart/mixed; boundary="+writer.Boundary())
 	var message bytes.Buffer
@@ -88,7 +88,7 @@ func buildMessage(from, to *mail.Address, billNo int64, pdf []byte) ([]byte, err
 	pdfHeader.Set("Content-Type", "application/pdf")
 	pdfHeader.Set("Content-Transfer-Encoding", "base64")
 	filename := mime.FormatMediaType("attachment", map[string]string{
-		"filename": fmt.Sprintf("gavande-bros-bill-%d.pdf", billNo),
+		"filename": fmt.Sprintf("gavande-bros-bill-%s.pdf", strings.ReplaceAll(billNo, "/", "-")),
 	})
 	pdfHeader.Set("Content-Disposition", filename)
 	pdfPart, err := writer.CreatePart(pdfHeader)

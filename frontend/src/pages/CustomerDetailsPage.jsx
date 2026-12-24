@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
+import {
+  fetchCustomerFinancialSummary,
+  fetchCustomerPayments,
+  formatCustomerMoney,
+} from '../services/customerLedgerService.js'
 import { fetchCustomer, fetchCustomerBills, getCustomerErrorMessage } from '../services/customerService.js'
+import { formatDisplayDate } from '../services/dateFormat.js'
 import './CustomerPages.css'
 
 const currencyFormatter = new Intl.NumberFormat('en-IN', {
@@ -9,20 +15,9 @@ const currencyFormatter = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 0,
 })
 
-const dateFormatter = new Intl.DateTimeFormat('en-IN', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-})
-
 function isValidCustomerID(value) {
   const id = Number(value)
   return Number.isSafeInteger(id) && id > 0 && id <= 2_147_483_647
-}
-
-function formatBillDate(value) {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date)
 }
 
 function CustomerDetailsPage() {
@@ -34,6 +29,12 @@ function CustomerDetailsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [billError, setBillError] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
+  const [financialSummary, setFinancialSummary] = useState(null)
+  const [financialError, setFinancialError] = useState('')
+  const [paymentRecords, setPaymentRecords] = useState([])
+  const [paymentTotal, setPaymentTotal] = useState(0)
+  const [paymentPage, setPaymentPage] = useState(1)
+  const [paymentError, setPaymentError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -71,16 +72,44 @@ function CustomerDetailsPage() {
     return () => controller.abort()
   }, [id])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    if (!isValidCustomerID(id)) return () => controller.abort()
+
+    Promise.allSettled([
+      fetchCustomerFinancialSummary(id, { signal: controller.signal }),
+      fetchCustomerPayments(id, paymentPage, { signal: controller.signal }),
+    ]).then(([summaryResult, paymentResult]) => {
+      if (controller.signal.aborted) return
+      if (summaryResult.status === 'fulfilled') {
+        setFinancialSummary(summaryResult.value.summary)
+        setFinancialError('')
+      } else {
+        setFinancialError('Customer financial totals could not be loaded right now.')
+      }
+      if (paymentResult.status === 'fulfilled') {
+        setPaymentRecords(paymentResult.value.records)
+        setPaymentTotal(paymentResult.value.total)
+        setPaymentError('')
+      } else {
+        setPaymentError('Payment history could not be loaded right now.')
+      }
+    })
+
+    return () => controller.abort()
+  }, [id, paymentPage])
+
   const details = customer
     ? [
-        ['Customer ID', customer.customer_id],
         ['Mobile number', customer.mobile],
         ['Email address', customer.email || '—'],
         ['GST number', customer.gst_no || '—'],
         ['Address', customer.address || '—'],
-        ['Status (stored value)', customer.status],
       ]
     : []
+  const balanceCents = financialSummary
+    ? BigInt(financialSummary.balance.replace('.', ''))
+    : null
 
   if (!isValidCustomerID(id)) {
     return (
@@ -89,30 +118,22 @@ function CustomerDetailsPage() {
           <span className="customer-state-icon error">
             <i className="bi bi-exclamation-circle" aria-hidden="true" />
           </span>
-          <h3>Invalid customer ID</h3>
-          <p>Customer ID must be a positive 32-bit integer.</p>
-          <Link className="btn btn-outline-secondary btn-sm" to="/customers">
-            Return to customers
-          </Link>
+          <h3>Invalid customer reference</h3>
+          <p>The customer reference is not valid.</p>
         </div>
       </section>
     )
   }
 
   return (
-    <section className="customer-page">
+    <section className="customer-page customer-details-page">
       <div className="customer-page-heading d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-        <div>
-          <div className="page-eyebrow mb-2">Customer directory</div>
+        <div className="customer-details-heading-copy">
           <h1 className="page-title mb-2">Customer Details</h1>
           <p className="customer-page-subtitle mb-0">
             View the customer information available in your billing system.
           </p>
         </div>
-        <Link className="btn btn-outline-secondary customer-secondary-button" to="/customers">
-          <i className="bi bi-arrow-left me-2" aria-hidden="true" />
-          Back to Customers
-        </Link>
       </div>
 
       {location.state?.notice && (
@@ -121,7 +142,6 @@ function CustomerDetailsPage() {
           {location.state.notice}
         </div>
       )}
-
       {errorMessage ? (
         <div className="customer-state-panel customer-page-card" role="alert">
           <span className="customer-state-icon error">
@@ -129,9 +149,6 @@ function CustomerDetailsPage() {
           </span>
           <h3>Customer could not be loaded</h3>
           <p>{errorMessage}</p>
-          <Link className="btn btn-outline-secondary btn-sm" to="/customers">
-            Return to customers
-          </Link>
         </div>
       ) : isLoading ? (
         <div className="customer-state-panel customer-page-card" role="status">
@@ -147,7 +164,7 @@ function CustomerDetailsPage() {
                 {customer.name.trim().charAt(0).toUpperCase()}
               </span>
               <div className="min-w-0">
-                <div className="page-eyebrow mb-1">Customer #{customer.customer_id}</div>
+                <div className="page-eyebrow mb-1">Customer record</div>
                 <h2 className="customer-details-name mb-0">{customer.name}</h2>
               </div>
               <Link
@@ -156,6 +173,13 @@ function CustomerDetailsPage() {
               >
                 <i className="bi bi-pencil me-2" aria-hidden="true" />
                 Edit Customer
+              </Link>
+              <Link
+                className="btn customer-payment-action"
+                to={`/ledger/customers/${customer.customer_id}/payment`}
+              >
+                <i className="bi bi-plus-circle" aria-hidden="true" />
+                <span>Payment</span>
               </Link>
             </div>
             <div className="row g-0 customer-details-grid">
@@ -170,13 +194,150 @@ function CustomerDetailsPage() {
             </div>
           </div>
 
+          <section aria-labelledby="customer-financial-summary-title" className="mb-4">
+            <div className="customer-finance-heading">
+              <div>
+                <h2 className="customer-section-title mb-1" id="customer-financial-summary-title">
+                  Financial Summary
+                </h2>
+                <p className="customer-section-caption mb-0">
+                  Billed amount, receipts, TDS, and current balance
+                </p>
+              </div>
+            </div>
+            {financialError ? (
+              <div className="customer-inline-error customer-page-card">{financialError}</div>
+            ) : (
+              <div className="customer-financial-summary-grid">
+                {[
+                  ['Total Billed', financialSummary?.total_billed, 'file-earmark-text'],
+                  ['Total Received', financialSummary?.total_received, 'wallet-fill'],
+                  ['Total TDS', financialSummary?.total_tds, 'calculator-fill'],
+                ].map(([label, amount, icon]) => (
+                  <article className="customer-financial-summary-card" key={label}>
+                    <span aria-hidden="true" className="customer-financial-summary-icon">
+                      <i className={`bi bi-${icon}`} />
+                    </span>
+                    <div className="customer-financial-summary-copy">
+                      <span>{label}</span>
+                      <strong>{amount === undefined ? '—' : formatCustomerMoney(amount)}</strong>
+                    </div>
+                  </article>
+                ))}
+                <article className="customer-financial-summary-card balance">
+                  <span aria-hidden="true" className="customer-financial-summary-icon">
+                    <i className="bi bi-bank" />
+                  </span>
+                  <div className="customer-financial-summary-copy">
+                    <span>
+                      {financialSummary
+                        ? balanceCents > 0n
+                          ? 'Outstanding Balance'
+                          : balanceCents < 0n
+                            ? 'Advance Balance'
+                            : 'Settled Balance'
+                        : 'Outstanding / Advance'}
+                    </span>
+                    <strong>
+                      {financialSummary ? formatCustomerMoney(financialSummary.balance) : '—'}
+                    </strong>
+                  </div>
+                </article>
+              </div>
+            )}
+          </section>
+
+          <section aria-labelledby="customer-payment-history-title" className="customer-list-card mb-4">
+            <div className="customer-list-toolbar">
+              <div className="customer-details-section-title">
+                <span aria-hidden="true" className="customer-details-section-icon">
+                  <i className="bi bi-receipt" />
+                </span>
+                <div>
+                  <h2 className="customer-section-title mb-1" id="customer-payment-history-title">
+                    Payment History
+                  </h2>
+                  <p className="customer-section-caption mb-0">
+                    Recorded customer receipts and TDS
+                  </p>
+                </div>
+              </div>
+            </div>
+            {paymentError ? (
+              <div className="customer-inline-error">{paymentError}</div>
+            ) : paymentRecords.length === 0 ? (
+              <div className="customer-associated-empty">No customer payments have been recorded.</div>
+            ) : (
+              <div className="table-responsive">
+                <table className="table customer-table align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th scope="col">Receipt No.</th>
+                      <th scope="col">Payment Date</th>
+                      <th scope="col">Method</th>
+                      <th className="text-end" scope="col">Received</th>
+                      <th className="text-end" scope="col">TDS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paymentRecords.map((payment) => (
+                      <tr key={payment.receipt_number}>
+                        <td className="fw-semibold">{payment.receipt_number}</td>
+                        <td>{formatDisplayDate(payment.payment_date)}</td>
+                        <td>{payment.payment_method || 'TDS only'}</td>
+                        <td className="text-end text-nowrap">
+                          {formatCustomerMoney(payment.amount_received)}
+                        </td>
+                        <td className="text-end text-nowrap">
+                          {formatCustomerMoney(payment.tds_amount)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {paymentTotal > paymentRecords.length && (
+              <div className="customer-pagination d-flex align-items-center justify-content-between gap-3">
+                <span className="customer-pagination-label">
+                  Showing {((paymentPage - 1) * 25) + 1}–{Math.min(paymentPage * 25, paymentTotal)} of {paymentTotal}
+                </span>
+                <div className="customer-pagination-controls">
+                  <button
+                    aria-label="Previous payment history page"
+                    className="btn btn-outline-secondary btn-sm"
+                    disabled={paymentPage === 1}
+                    onClick={() => setPaymentPage((value) => value - 1)}
+                    type="button"
+                  >
+                    <i className="bi bi-chevron-left" aria-hidden="true" />
+                  </button>
+                  <button
+                    aria-label="Next payment history page"
+                    className="btn btn-outline-secondary btn-sm"
+                    disabled={paymentPage * 25 >= paymentTotal}
+                    onClick={() => setPaymentPage((value) => value + 1)}
+                    type="button"
+                  >
+                    <i className="bi bi-chevron-right" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+
           <div className="customer-list-card">
             <div className="customer-list-toolbar">
-              <div>
-                <h2 className="customer-section-title mb-1">Associated bills</h2>
-                <p className="customer-section-caption mb-0">
-                  Bills filtered by this customer ID
-                </p>
+              <div className="customer-details-section-title">
+                <span aria-hidden="true" className="customer-details-section-icon">
+                  <i className="bi bi-file-earmark-text" />
+                </span>
+                <div>
+                  <h2 className="customer-section-title mb-1">Associated bills</h2>
+                  <p className="customer-section-caption mb-0">
+                    Bills associated with this customer
+                  </p>
+                </div>
               </div>
             </div>
             {billError ? (
@@ -194,23 +355,15 @@ function CustomerDetailsPage() {
                         <th scope="col">Bill number</th>
                         <th scope="col">Bill date</th>
                         <th className="text-end" scope="col">Amount</th>
-                        <th className="text-end" scope="col">Pending</th>
-                        <th scope="col">Status</th>
                       </tr>
                     </thead>
                     <tbody>
                       {bills.map((bill) => (
                         <tr key={bill.bill_id}>
                           <td className="fw-semibold">#{bill.bill_no}</td>
-                          <td>{formatBillDate(bill.date)}</td>
+                          <td>{formatDisplayDate(bill.date)}</td>
                           <td className="text-end text-nowrap">
                             {currencyFormatter.format(bill.amount)}
-                          </td>
-                          <td className="text-end text-nowrap">
-                            {currencyFormatter.format(bill.amount_pending)}
-                          </td>
-                          <td>
-                            <span className="customer-status-value">Status {bill.status}</span>
                           </td>
                         </tr>
                       ))}

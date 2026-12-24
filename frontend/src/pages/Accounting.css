@@ -1,0 +1,1364 @@
+.accounting-page {
+  padding-bottom: 2rem;
+}
+
+.accounting-page .btn {
+  align-items: center;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  justify-content: center;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.accounting-page .btn-outline-secondary {
+  background: #fff;
+  border-color: #dce4ee;
+  color: #293f55;
+}
+
+.accounting-page .btn-outline-secondary:hover,
+.accounting-page .btn-outline-secondary:focus-visible {
+  background: #f2f6fb;
+  border-color: #b7c8dc;
+  color: #142b3b;
+}
+
+.accounting-page .btn-outline-danger {
+  background: #fff;
+  border-color: #f1c5c7;
+  color: #d53333;
+}
+
+.accounting-page .btn-outline-danger:hover,
+.accounting-page .btn-outline-danger:focus-visible {
+  background: #fff0f0;
+  border-color: #e7a5a8;
+  color: #bd2929;
+}
+
+.accounting-page .customer-primary-button {
+  background: #142b3b;
+  border-color: #142b3b;
+  border-radius: 0.65rem;
+  color: #fff;
+  font-weight: 700;
+  padding: 0.66rem 1rem;
+}
+
+.accounting-page .customer-primary-button:hover,
+.accounting-page .customer-primary-button:focus-visible {
+  background: #233f52;
+  border-color: #233f52;
+  color: #fff;
+}
+
+.accounting-subtitle {
+  color: #75858e;
+  font-size: 0.9rem;
+}
+
+.accounting-nav {
+  border-bottom: 1px solid #e6ecee;
+  gap: 0.35rem;
+  padding-bottom: 0.6rem;
+}
+
+.accounting-nav .nav-link {
+  align-items: center;
+  border: 1px solid #dce4ee;
+  border-radius: 0.5rem;
+  color: #536873;
+  display: inline-flex;
+  font-weight: 600;
+  justify-content: center;
+  padding: 0.55rem 0.85rem;
+  text-decoration: none;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.accounting-nav .nav-link:hover,
+.accounting-nav .nav-link:focus-visible {
+  background: #f2f6fb;
+  border-color: #b7c8dc;
+  color: #142b3b;
+}
+
+.accounting-nav .nav-link.active {
+  background: #142b3b;
+  border-color: #142b3b;
+  color: #fff;
+}
+
+.accounting-report-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.accounting-report-nav .btn[aria-current='page'] {
+  background: #142b3b;
+  border-color: #142b3b;
+  color: #fff;
+}
+
+.accounting-stat-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.accounting-stat-grid-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.accounting-stat-card,
+.accounting-card {
+  background: #fff;
+  border: 1px solid #e6ecee;
+  border-radius: 0.85rem;
+  box-shadow: 0 3px 12px rgba(27, 55, 71, 0.025);
+}
+
+.accounting-stat-card {
+  min-height: 112px;
+  padding: 1.15rem;
+}
+
+.accounting-stat-label {
+  color: #7a8991;
+  font-size: 0.78rem;
+}
+
+.accounting-stat-value {
+  color: #1b3546;
+  font-size: clamp(1.05rem, 2vw, 1.4rem);
+  font-weight: 700;
+  margin-top: 0.45rem;
+  overflow-wrap: anywhere;
+}
+
+.accounting-card {
+  overflow: hidden;
+}
+
+.accounting-card-heading {
+  border-bottom: 1px solid #edf1f2;
+  padding: 1.1rem 1.25rem;
+}
+
+.accounting-card-body {
+  padding: 1.25rem;
+}
+
+.accounting-table {
+  font-size: 0.82rem;
+  min-width: 760px;
+}
+
+.accounting-table thead th {
+  background: #f7f9fa;
+  border-bottom-color: #e8edef;
+  color: #73838c;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.accounting-table tbody td {
+  color: #536873;
+  vertical-align: middle;
+}
+
+.accounting-filter-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.accounting-list-filter-form {
+  align-items: end;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.accounting-list-filter-form.accounting-income-search-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.accounting-list-filter-form.accounting-expense-search-row {
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 0.7fr) auto;
+}
+
+.accounting-search-control,
+.accounting-search-category {
+  min-width: 0;
+}
+
+.accounting-list-filter-fields {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.accounting-list-filter-fields-income {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.accounting-list-filter-fields-expense {
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 0.7fr);
+}
+
+.accounting-list-filter-label {
+  color: #536873;
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.accounting-date-error {
+  color: #ffd2d2;
+  display: block;
+  font-size: 0.68rem;
+  margin-top: 0.3rem;
+}
+
+.accounting-muted {
+  color: #819098;
+  font-size: 0.78rem;
+}
+
+.accounting-description {
+  color: #1b3546;
+  font-weight: 600;
+}
+
+.accounting-voucher-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  justify-content: flex-end;
+  padding: 0.9rem 1rem;
+  border: 1px solid #e6ecee;
+  border-radius: 0.6rem;
+  color: #536873;
+}
+
+.accounting-voucher-total strong {
+  color: #1b3546;
+}
+
+.accounting-dashboard-toolbar {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+}
+
+.accounting-dashboard-toolbar .accounting-nav {
+  align-items: center;
+  border-bottom: 0;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  margin-bottom: 0 !important;
+  min-width: 0;
+  padding-bottom: 0;
+}
+
+.accounting-dashboard-toolbar .accounting-nav .nav-link {
+  border-radius: 0.75rem;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  white-space: nowrap;
+}
+
+.accounting-dashboard-toolbar .accounting-nav .nav-link.active {
+  background: #142b3b;
+  color: #fff;
+}
+
+.accounting-add-expense-button {
+  align-items: center;
+  background: #142b3b;
+  border: 1px solid #142b3b;
+  border-radius: 0.65rem;
+  color: #fff;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 0.66rem 1rem;
+  white-space: nowrap;
+}
+
+.accounting-add-expense-button:hover,
+.accounting-add-expense-button:focus-visible {
+  background: #233f52;
+  border-color: #233f52;
+  color: #fff;
+}
+
+.accounting-dashboard-summary {
+  align-items: stretch;
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(285px, 1.35fr);
+}
+
+.accounting-dashboard-summary .accounting-stat-card,
+.accounting-date-filter {
+  align-items: center;
+  background: #142b3b;
+  border: 1px solid #142b3b;
+  border-radius: 0.85rem;
+  box-shadow: 0 3px 12px rgba(20, 43, 59, 0.12);
+  display: flex;
+  gap: 0.8rem;
+  min-height: 94px;
+  min-width: 0;
+  padding: 0.9rem;
+}
+
+.accounting-stat-card-income {
+  background: #142b3b;
+  border-color: #142b3b;
+}
+
+.accounting-stat-card-expense {
+  background: #142b3b;
+  border-color: #142b3b;
+}
+
+.accounting-stat-card-balance {
+  background: #142b3b;
+  border-color: #142b3b;
+}
+
+.accounting-summary-icon {
+  align-items: center;
+  background: #fff;
+  border-radius: 50%;
+  color: #142b3b;
+  display: inline-flex;
+  flex: 0 0 2.8rem;
+  font-size: 1.3rem;
+  height: 2.8rem;
+  justify-content: center;
+  width: 2.8rem;
+}
+
+.accounting-summary-icon-income {
+  background: #fff;
+}
+
+.accounting-summary-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.accounting-dashboard-summary .accounting-stat-label {
+  color: #d3dee6;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.accounting-dashboard-summary .accounting-stat-value {
+  color: #fff;
+  font-size: clamp(1.05rem, 1.35vw, 1.35rem);
+  line-height: 1.2;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.accounting-date-filter {
+  align-items: flex-start;
+  margin: 0;
+}
+
+.accounting-date-filter-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.accounting-date-inputs {
+  display: grid;
+  gap: 0.4rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0.35rem;
+}
+
+.accounting-date-inputs label {
+  color: #d3dee6;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.65rem;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.accounting-date-inputs input {
+  background: #fff;
+  border: 1px solid #dfe4ec;
+  border-radius: 0.4rem;
+  color: #223b50;
+  font-size: 0.75rem;
+  min-width: 0;
+  padding: 0.32rem 0.4rem;
+  width: 100%;
+}
+
+.accounting-date-actions {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+  margin-top: 0.35rem;
+}
+
+.accounting-date-actions .btn {
+  border-radius: 0.5rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.35rem 0.6rem;
+  white-space: nowrap;
+}
+
+.accounting-date-apply {
+  background: #fff;
+  border: 1px solid #fff;
+  color: #142b3b;
+}
+
+.accounting-date-apply:hover,
+.accounting-date-apply:focus-visible {
+  background: #e8eef3;
+  border-color: #e8eef3;
+  color: #142b3b;
+}
+
+.accounting-date-clear {
+  background: transparent;
+  border: 1px solid #aebdca;
+  color: #fff;
+}
+
+.accounting-date-clear:hover,
+.accounting-date-clear:focus-visible {
+  background: #233f52;
+  border-color: #d3dee6;
+  color: #fff;
+}
+
+.accounting-history-card {
+  border-color: #e3eaf3;
+  border-radius: 0.9rem;
+  box-shadow: 0 4px 14px rgba(20, 43, 59, 0.06);
+}
+
+.accounting-history-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.accounting-history-title {
+  align-items: center;
+  color: #142b3b;
+  display: flex;
+  font-size: 1.2rem;
+  font-weight: 700;
+  gap: 0.55rem;
+  margin: 0 0 0.2rem;
+}
+
+.accounting-history-title-icon {
+  align-items: center;
+  background: #f0f3f8;
+  border-radius: 50%;
+  color: #344b68;
+  display: inline-flex;
+  height: 2rem;
+  justify-content: center;
+  width: 2rem;
+}
+
+.accounting-sort-control .form-select {
+  border-color: #dbe2eb;
+  border-radius: 0.65rem;
+  color: #263d51;
+  font-size: 0.78rem;
+  min-width: 125px;
+}
+
+.accounting-history-table {
+  min-width: 920px;
+}
+
+.accounting-history-table thead th {
+  background: #f2f5fb;
+  color: #233b54;
+  font-size: 0.72rem;
+  letter-spacing: 0;
+  padding: 0.75rem 0.8rem;
+  text-transform: none;
+}
+
+.accounting-history-table tbody td {
+  border-bottom-color: #e9eef5;
+  color: #263b51;
+  padding: 0.65rem 0.8rem;
+}
+
+.accounting-transaction-type {
+  align-items: center;
+  border-radius: 50%;
+  display: inline-flex;
+  font-size: 1rem;
+  height: 2rem;
+  justify-content: center;
+  width: 2rem;
+}
+
+.accounting-transaction-type-income {
+  background: #e5f7ee;
+  color: #159b59;
+}
+
+.accounting-transaction-type-expense {
+  background: #fff0f0;
+  color: #e64e54;
+}
+
+.accounting-transaction-particulars,
+.accounting-transaction-customer {
+  display: block;
+}
+
+.accounting-transaction-particulars {
+  color: #172f43;
+  font-size: 0.82rem;
+}
+
+.accounting-transaction-customer {
+  color: #71808e;
+  font-size: 0.72rem;
+  margin-top: 0.1rem;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accounting-transaction-amount {
+  font-weight: 700;
+}
+
+.accounting-transaction-amount-income {
+  color: #11a15b !important;
+}
+
+.accounting-transaction-amount-expense {
+  color: #e33636 !important;
+}
+
+.accounting-transaction-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.accounting-row-action {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #dce4ee;
+  border-radius: 0.5rem;
+  color: #293f55;
+  display: inline-flex;
+  gap: 0.3rem;
+  font-weight: 600;
+  padding: 0.34rem 0.48rem;
+  white-space: nowrap;
+}
+
+.accounting-row-action:hover,
+.accounting-row-action:focus-visible {
+  background: #f2f6fb;
+  border-color: #b7c8dc;
+  color: #142b3b;
+}
+
+.accounting-row-action-delete {
+  color: #d53333;
+}
+
+.accounting-row-action-delete:hover,
+.accounting-row-action-delete:focus-visible {
+  background: #fff0f0;
+  border-color: #e7a5a8;
+  color: #bd2929;
+}
+
+.accounting-row-action-disabled,
+.accounting-row-action-disabled:disabled {
+  background: #fff;
+  color: #a4aab2;
+  opacity: 0.72;
+}
+
+.accounting-history-footer {
+  align-items: center;
+  border-top: 1px solid #e9eef5;
+  color: #62758a;
+  display: flex;
+  font-size: 0.76rem;
+  justify-content: space-between;
+  padding: 0.55rem 1rem;
+}
+
+.accounting-history-pagination {
+  align-items: center;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.accounting-history-pagination .btn {
+  color: #61758b;
+  font-weight: 600;
+  padding: 0.25rem 0.4rem;
+}
+
+.accounting-history-pagination .btn:disabled {
+  color: #b4bdc8;
+}
+
+.accounting-history-pagination > span {
+  align-items: center;
+  background: #2475e8;
+  border-radius: 0.4rem;
+  color: #fff;
+  display: inline-flex;
+  font-weight: 600;
+  justify-content: center;
+  min-height: 1.8rem;
+  min-width: 1.8rem;
+}
+
+@media (max-width: 900px) {
+  .accounting-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .accounting-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .accounting-dashboard-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .accounting-date-filter {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .accounting-dashboard-toolbar {
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .accounting-dashboard-toolbar .accounting-nav {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+  }
+
+  .accounting-dashboard-toolbar .accounting-nav .nav-link {
+    padding: 0.55rem 0.7rem;
+  }
+
+  .accounting-add-expense-button {
+    margin-left: auto;
+  }
+
+  .accounting-dashboard-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .accounting-date-filter {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 575px) {
+  .accounting-stat-grid,
+  .accounting-filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .accounting-list-filter-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .accounting-list-filter-fields,
+  .accounting-list-filter-fields-expense {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr;
+  }
+
+  .accounting-list-filter-form > .btn {
+    width: 100%;
+  }
+
+  .accounting-list-filter-form.accounting-income-search-row,
+  .accounting-list-filter-form.accounting-expense-search-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .accounting-list-filter-form.accounting-expense-search-row .accounting-search-control,
+  .accounting-list-filter-form.accounting-expense-search-row .accounting-search-category,
+  .accounting-list-filter-form.accounting-income-search-row > .btn,
+  .accounting-list-filter-form.accounting-expense-search-row > .btn {
+    grid-column: 1 / -1;
+  }
+
+  .accounting-history-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .accounting-sort-control,
+  .accounting-sort-control .form-select {
+    width: 100%;
+  }
+
+  .accounting-date-filter {
+    align-items: flex-start;
+  }
+
+  .accounting-date-filter-content {
+    min-width: 0;
+  }
+
+  .accounting-date-actions {
+    justify-content: flex-start;
+  }
+
+  .accounting-history-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+}
+
+.accounting-expense-form-page {
+  background:
+    radial-gradient(ellipse at 100% 10%, rgba(214, 229, 255, 0.62), transparent 23rem),
+    linear-gradient(115deg, #f4f7ff 0%, #edf3ff 100%);
+  margin: -2.5rem;
+  min-height: calc(100vh - 76px);
+  padding: 1.4rem 2.5rem 2rem;
+}
+
+.accounting-expense-heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  min-height: 8rem;
+}
+
+.accounting-expense-heading-copy {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+}
+
+.accounting-expense-heading .page-title {
+  color: #173a5d;
+  font-size: clamp(1.8rem, 3vw, 2.25rem);
+  letter-spacing: -0.035em;
+}
+
+.accounting-expense-heading .accounting-subtitle {
+  color: #35547f;
+  font-size: 0.95rem;
+}
+
+.accounting-expense-heading-icon {
+  align-items: center;
+  background: #dfeafa;
+  border-radius: 50%;
+  color: #142b3b;
+  display: inline-flex;
+  flex: 0 0 4.7rem;
+  font-size: 1.7rem;
+  height: 4.7rem;
+  justify-content: center;
+  position: relative;
+}
+
+.accounting-expense-heading-icon > .bi-coin {
+  color: #d8a85f;
+  font-size: 1.15rem;
+  position: absolute;
+  right: -0.05rem;
+  top: 2.35rem;
+}
+
+.accounting-expense-heading-divider {
+  align-self: stretch;
+  background: #d8a85f;
+  border-radius: 2px;
+  flex: 0 0 3px;
+  margin: 0.35rem 0;
+}
+
+.accounting-expense-hero-art {
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 68% 22%, rgba(208, 225, 255, 0.72), transparent 39%),
+    radial-gradient(ellipse at 36% 88%, rgba(216, 230, 255, 0.82), transparent 45%);
+  border-radius: 50%;
+  color: #142b3b;
+  display: flex;
+  flex: 0 0 10.5rem;
+  font-size: 3.8rem;
+  height: 7rem;
+  justify-content: center;
+  margin-right: 0.5rem;
+  position: relative;
+}
+
+.accounting-expense-hero-art > i {
+  transform: rotate(-8deg);
+}
+
+.accounting-expense-hero-art > span {
+  align-items: center;
+  background: #e8b95f;
+  border: 3px solid #edf3ff;
+  border-radius: 50%;
+  bottom: 0.05rem;
+  color: #142b3b;
+  display: inline-flex;
+  font-size: 1.1rem;
+  font-weight: 750;
+  height: 2.6rem;
+  justify-content: center;
+  position: absolute;
+  right: 0.05rem;
+  width: 2.6rem;
+}
+
+.accounting-expense-form {
+  border-color: #e2eafe;
+  border-radius: 0.9rem;
+  box-shadow: 0 5px 18px rgba(37, 76, 142, 0.07);
+  padding: 1rem 1.1rem 0.9rem;
+}
+
+.accounting-expense-section-heading {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.accounting-expense-section-label {
+  align-items: center;
+  background: #142b3b;
+  border-radius: 0.6rem;
+  color: #fff;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 0.88rem;
+  font-weight: 700;
+  gap: 0.55rem;
+  padding: 0.65rem 0.9rem;
+}
+
+.accounting-expense-section-label > i {
+  color: #e8b95f;
+}
+
+.accounting-expense-section-rule {
+  background: #e5ecf7;
+  height: 1px;
+  width: 100%;
+}
+
+.accounting-expense-fields .form-label {
+  color: #173a5d;
+  font-size: 0.8rem;
+  font-weight: 650;
+  margin-bottom: 0.42rem;
+}
+
+.accounting-expense-input-wrap {
+  align-items: stretch;
+  background: #fff;
+  border: 1px solid #d5e1f4;
+  border-radius: 0.6rem;
+  display: flex;
+  min-height: 2.8rem;
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.accounting-expense-input-wrap:focus-within {
+  border-color: #8daec5;
+  box-shadow: 0 0 0 0.2rem rgba(20, 74, 108, 0.1);
+}
+
+.accounting-expense-input-icon {
+  align-items: center;
+  background: #f0f5ff;
+  border-right: 1px solid #e1e9f6;
+  color: #24466f;
+  display: inline-flex;
+  flex: 0 0 2.8rem;
+  font-size: 1rem;
+  justify-content: center;
+}
+
+.accounting-expense-input-wrap .form-control,
+.accounting-expense-input-wrap .form-select {
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: #243f50;
+  flex: 1 1 auto;
+  font-size: 0.85rem;
+  min-height: 2.75rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.accounting-expense-input-wrap .form-control::placeholder {
+  color: #7589a2;
+  opacity: 1;
+}
+
+.accounting-expense-input-wrap .form-control:focus,
+.accounting-expense-input-wrap .form-select:focus {
+  box-shadow: none;
+}
+
+.accounting-expense-input-wrap .form-select {
+  padding-right: 2.25rem;
+}
+
+.accounting-expense-description-wrap {
+  min-height: 4.45rem;
+}
+
+.accounting-expense-description-wrap .accounting-expense-input-icon {
+  align-items: flex-start;
+  padding-top: 0.8rem;
+}
+
+.accounting-expense-description-wrap textarea.form-control {
+  min-height: 4.3rem;
+  padding: 0.75rem;
+  resize: vertical;
+}
+
+.accounting-expense-form-footer {
+  border-top: 1px solid #e5ecf7;
+  display: flex;
+  gap: 0.65rem;
+  justify-content: flex-end;
+  margin-top: 0.65rem;
+  padding-top: 0.7rem;
+}
+
+.accounting-expense-form-footer .btn-outline-secondary {
+  border-color: #aebfe0;
+  border-radius: 0.6rem;
+  color: #173a5d;
+  font-size: 0.78rem;
+  min-width: 5.2rem;
+}
+
+.accounting-expense-form-footer .accounting-expense-submit {
+  border-radius: 0.6rem;
+  font-size: 0.8rem;
+  min-height: 2.55rem;
+  padding: 0.55rem 0.9rem;
+}
+
+@media (max-width: 767.98px) {
+  .accounting-expense-form-page {
+    margin: -1.25rem;
+    padding: 1rem 1.25rem 1.5rem;
+  }
+
+  .accounting-expense-heading {
+    min-height: 0;
+  }
+
+  .accounting-expense-hero-art {
+    display: none;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .accounting-expense-form-page {
+    padding: 1rem 1rem 1.25rem;
+  }
+
+  .accounting-expense-heading-copy {
+    gap: 0.7rem;
+  }
+
+  .accounting-expense-heading-icon {
+    flex-basis: 3.8rem;
+    font-size: 1.4rem;
+    height: 3.8rem;
+  }
+
+  .accounting-expense-heading-icon > .bi-coin {
+    font-size: 0.95rem;
+    top: 1.9rem;
+  }
+
+  .accounting-expense-form {
+    padding: 0.85rem 0.9rem;
+  }
+
+  .accounting-expense-section-heading {
+    gap: 0.6rem;
+  }
+
+  .accounting-expense-section-label {
+    font-size: 0.8rem;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .accounting-expense-form-footer {
+    flex-wrap: wrap;
+  }
+}
+
+.accounting-expense-details-page {
+  background:
+    radial-gradient(ellipse at 100% 110%, rgba(216, 230, 255, 0.5), transparent 22rem),
+    radial-gradient(ellipse at 100% 10%, rgba(214, 229, 255, 0.62), transparent 23rem),
+    linear-gradient(115deg, #f4f7ff 0%, #edf3ff 100%);
+  margin: -2.5rem;
+  min-height: calc(100vh - 76px);
+  padding: 1.4rem 2.5rem 2rem;
+}
+
+.accounting-expense-details-heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 1.15rem;
+  min-height: 8rem;
+}
+
+.accounting-expense-details-heading-copy {
+  align-items: center;
+  display: flex;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.accounting-expense-details-heading-icon {
+  align-items: center;
+  background: #dfeafa;
+  border-radius: 50%;
+  color: #142b3b;
+  display: inline-flex;
+  flex: 0 0 4.7rem;
+  font-size: 1.65rem;
+  height: 4.7rem;
+  justify-content: center;
+}
+
+.accounting-expense-details-heading-divider {
+  align-self: stretch;
+  background: #d8a85f;
+  border-radius: 2px;
+  flex: 0 0 3px;
+  margin: 0.35rem 0;
+}
+
+.accounting-expense-details-heading .page-eyebrow {
+  color: #173d70;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+}
+
+.accounting-expense-details-heading .page-title {
+  color: #173d70;
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  letter-spacing: -0.035em;
+}
+
+.accounting-expense-details-heading .accounting-subtitle {
+  color: #35547f;
+  font-size: 0.9rem;
+}
+
+.accounting-expense-details-actions {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-right: 0.25rem;
+}
+
+.accounting-expense-details-hero {
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 68% 22%, rgba(208, 225, 255, 0.72), transparent 39%),
+    radial-gradient(ellipse at 36% 88%, rgba(216, 230, 255, 0.82), transparent 45%);
+  border-radius: 50%;
+  color: #173d70;
+  display: flex;
+  flex: 0 0 9.5rem;
+  font-size: 3.2rem;
+  height: 6.1rem;
+  justify-content: center;
+  margin-right: 0.35rem;
+  position: relative;
+  width: 9.5rem;
+}
+
+.accounting-expense-details-hero::before,
+.accounting-expense-details-hero::after {
+  background: rgba(209, 226, 252, 0.68);
+  border-radius: 50%;
+  content: '';
+  height: 2.8rem;
+  position: absolute;
+  width: 4.5rem;
+}
+
+.accounting-expense-details-hero::before {
+  bottom: 0.15rem;
+  left: 0.1rem;
+  transform: rotate(28deg);
+}
+
+.accounting-expense-details-hero::after {
+  right: 0.05rem;
+  top: 0.2rem;
+  transform: rotate(-24deg);
+}
+
+.accounting-expense-details-hero > i {
+  position: relative;
+  transform: rotate(-7deg);
+  z-index: 1;
+}
+
+.accounting-expense-details-hero > span {
+  align-items: center;
+  background: #e8b95f;
+  border: 3px solid #edf3ff;
+  border-radius: 50%;
+  bottom: 0.05rem;
+  color: #142b3b;
+  display: inline-flex;
+  font-size: 1rem;
+  font-weight: 750;
+  height: 2.35rem;
+  justify-content: center;
+  position: absolute;
+  right: 0.05rem;
+  width: 2.35rem;
+  z-index: 2;
+}
+
+.accounting-expense-details-edit {
+  background: #142b3b;
+  border: 1px solid #142b3b;
+  border-radius: 0.6rem;
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 650;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.75rem;
+}
+
+.accounting-expense-details-edit:hover,
+.accounting-expense-details-edit:focus-visible {
+  background: #233f52;
+  border-color: #233f52;
+  color: #fff;
+}
+
+.accounting-expense-details-card {
+  border-color: #e2eafe;
+  border-radius: 0.9rem;
+  box-shadow: 0 5px 18px rgba(37, 76, 142, 0.07);
+  padding: 0.95rem 1.05rem 1rem;
+}
+
+.accounting-expense-details-card .accounting-expense-section-heading {
+  gap: 0.8rem;
+  margin-bottom: 0.75rem;
+}
+
+.accounting-expense-details-card .accounting-expense-section-label {
+  font-size: 0.88rem;
+  padding: 0.65rem 0.9rem;
+}
+
+.accounting-expense-details-grid {
+  display: grid;
+  gap: 0.35rem 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.accounting-expense-detail {
+  align-items: center;
+  display: flex;
+  gap: 0.7rem;
+  min-height: 4.25rem;
+  min-width: 0;
+  padding: 0.45rem 0.8rem;
+}
+
+.accounting-expense-detail:nth-child(3n + 2),
+.accounting-expense-detail:nth-child(3n + 3) {
+  border-left: 1px solid #e1e9f6;
+  padding-left: 1rem;
+}
+
+.accounting-expense-detail-icon {
+  align-items: center;
+  background: #e2edff;
+  border-radius: 50%;
+  color: #173d70;
+  display: inline-flex;
+  flex: 0 0 3rem;
+  font-size: 1.05rem;
+  height: 3rem;
+  justify-content: center;
+  width: 3rem;
+}
+
+.accounting-expense-detail-copy {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.accounting-expense-detail-label {
+  color: #637b90;
+  font-size: 0.75rem;
+}
+
+.accounting-expense-detail-value {
+  color: #173d70;
+  font-size: 0.9rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.accounting-expense-detail.amount .accounting-expense-detail-value {
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+@media (max-width: 767.98px) {
+  .accounting-expense-details-page {
+    margin: -1.25rem;
+    padding: 1rem 1.25rem 1.5rem;
+  }
+
+  .accounting-expense-details-heading {
+    align-items: flex-start;
+    min-height: 0;
+  }
+
+  .accounting-expense-details-hero {
+    display: none;
+  }
+
+  .accounting-expense-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .accounting-expense-detail:nth-child(3n + 2),
+  .accounting-expense-detail:nth-child(3n + 3) {
+    border-left: 0;
+    padding-left: 0.8rem;
+  }
+
+  .accounting-expense-detail:nth-child(even) {
+    border-left: 1px solid #e1e9f6;
+    padding-left: 1rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .accounting-expense-details-page {
+    padding: 1rem;
+  }
+
+  .accounting-expense-details-heading {
+    gap: 0.75rem;
+  }
+
+  .accounting-expense-details-heading-copy {
+    gap: 0.6rem;
+  }
+
+  .accounting-expense-details-heading-icon {
+    flex-basis: 3.5rem;
+    font-size: 1.3rem;
+    height: 3.5rem;
+  }
+
+  .accounting-expense-details-heading-divider {
+    flex-basis: 2px;
+  }
+
+  .accounting-expense-details-heading .page-title {
+    font-size: 1.35rem;
+  }
+
+  .accounting-expense-details-actions {
+    align-items: flex-start;
+    margin-left: auto;
+  }
+
+  .accounting-expense-details-card {
+    padding: 0.8rem;
+  }
+
+  .accounting-expense-details-card .accounting-expense-section-label {
+    font-size: 0.8rem;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .accounting-expense-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .accounting-expense-detail,
+  .accounting-expense-detail:nth-child(even),
+  .accounting-expense-detail:nth-child(3n + 2),
+  .accounting-expense-detail:nth-child(3n + 3) {
+    border-left: 0;
+    padding-left: 0.5rem;
+  }
+}

@@ -1,12 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { fetchCustomers, getCustomerErrorMessage } from '../services/customerService.js'
+import SearchControl from '../components/SearchControl.jsx'
+import { fetchBillCount, getBillErrorMessage } from '../services/billService.js'
+import {
+  fetchCustomers,
+  getCustomerErrorMessage,
+} from '../services/customerService.js'
 import './CustomerPages.css'
+
+const CUSTOMER_PAGE_LIMIT = 10
 
 function CustomerListPage() {
   const location = useLocation()
   const [customers, setCustomers] = useState([])
   const [pagination, setPagination] = useState(null)
+  const [summary, setSummary] = useState({ customers: null, bills: null })
+  const [isSummaryLoading, setIsSummaryLoading] = useState(true)
+  const [summaryError, setSummaryError] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -18,7 +28,12 @@ function CustomerListPage() {
   useEffect(() => {
     const controller = new AbortController()
 
-    fetchCustomers({ page, search, signal: controller.signal })
+    fetchCustomers({
+      page,
+      search,
+      limit: CUSTOMER_PAGE_LIMIT,
+      signal: controller.signal,
+    })
       .then((result) => {
         if (!controller.signal.aborted) {
           setCustomers(result.customers)
@@ -39,9 +54,42 @@ function CustomerListPage() {
     return () => controller.abort()
   }, [page, search, reloadKey])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    Promise.all([
+      fetchCustomers({ page: 1, signal: controller.signal }),
+      fetchBillCount(controller.signal),
+    ])
+      .then(([customerResult, billCount]) => {
+        if (!controller.signal.aborted) {
+          setSummary({
+            customers: customerResult.pagination.total,
+            bills: billCount,
+          })
+          setSummaryError('')
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setSummary({ customers: null, bills: null })
+          setSummaryError(
+            error.response
+              ? getCustomerErrorMessage(error)
+              : getBillErrorMessage(error),
+          )
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsSummaryLoading(false)
+      })
+    return () => controller.abort()
+  }, [reloadKey])
+
   function retryLoading() {
     setIsLoading(true)
+    setIsSummaryLoading(true)
     setErrorMessage('')
+    setSummaryError('')
     setReloadKey((key) => key + 1)
   }
 
@@ -81,21 +129,7 @@ function CustomerListPage() {
     : 0
 
   return (
-    <section className="customer-page">
-      <div className="customer-page-heading d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-        <div>
-          <div className="page-eyebrow mb-2">Customer directory</div>
-          <h1 className="page-title mb-2">Customer Management</h1>
-          <p className="customer-page-subtitle mb-0">
-            Manage your Gavande Bros customers.
-          </p>
-        </div>
-        <Link className="btn customer-primary-button" to="/customers/new">
-          <i className="bi bi-person-plus me-2" aria-hidden="true" />
-          Add New Customer
-        </Link>
-      </div>
-
+    <section className="customer-page customer-directory-page">
       {notice && (
         <div className="alert alert-success alert-dismissible" role="status">
           <i className="bi bi-check-circle me-2" aria-hidden="true" />
@@ -109,64 +143,66 @@ function CustomerListPage() {
         </div>
       )}
 
-      <div className="customer-summary-card mb-4">
-        <span className="customer-summary-icon">
-          <i className="bi bi-people" aria-hidden="true" />
-        </span>
-        <div>
-          <div className="customer-summary-label">
-            {search ? 'Matching customers' : 'Total customers'}
-          </div>
-          {isLoading && !pagination ? (
-            <div className="placeholder-glow">
-              <span className="placeholder col-5 customer-summary-placeholder" />
-            </div>
-          ) : (
-            <div className="customer-summary-value">
-              {pagination ? pagination.total.toLocaleString('en-IN') : '—'}
-            </div>
-          )}
+      {summaryError && (
+        <div className="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-3" role="status">
+          <span>{summaryError}</span>
+          <button className="btn overview-row-action" onClick={retryLoading} type="button">
+            Retry totals
+          </button>
         </div>
-        <span className="customer-summary-caption ms-auto">All matching records</span>
+      )}
+
+      <div className="customer-directory-summary-row">
+        <div className="row g-3 g-xl-3 customer-directory-summary-cards">
+          <div className="col-12 col-sm-6">
+            <article className="customer-directory-summary-card">
+              <span className="customer-directory-summary-icon">
+                <i className="bi bi-people-fill" aria-hidden="true" />
+              </span>
+              <div>
+                <span className="customer-directory-summary-label">Total Customers</span>
+                <strong className="customer-directory-summary-value">
+                  {isSummaryLoading ? '—' : summary.customers?.toLocaleString('en-IN') ?? '—'}
+                </strong>
+              </div>
+            </article>
+          </div>
+          <div className="col-12 col-sm-6">
+            <article className="customer-directory-summary-card">
+              <span className="customer-directory-summary-icon">
+                <i className="bi bi-file-earmark-text" aria-hidden="true" />
+              </span>
+              <div>
+                <span className="customer-directory-summary-label">Total Bills</span>
+                <strong className="customer-directory-summary-value">
+                  {isSummaryLoading ? '—' : summary.bills?.toLocaleString('en-IN') ?? '—'}
+                </strong>
+              </div>
+            </article>
+          </div>
+        </div>
       </div>
 
-      <div className="customer-list-card">
-        <div className="customer-list-toolbar d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <div>
-            <h2 className="customer-section-title mb-1">Customers</h2>
-            <p className="customer-section-caption mb-0">
-              Search by customer name or mobile number
-            </p>
-          </div>
-          <form className="customer-search-form" onSubmit={submitSearch} role="search">
-            <div className="input-group">
-              <span className="input-group-text">
-                <i className="bi bi-search" aria-hidden="true" />
-              </span>
-              <input
-                aria-label="Search customers by name or mobile number"
-                className="form-control"
-                maxLength={250}
-                onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search customers"
-                type="search"
-                value={searchInput}
-              />
-              {search && (
-                <button
-                  aria-label="Clear search"
-                  className="btn btn-outline-secondary"
-                  onClick={clearSearch}
-                  type="button"
-                >
-                  <i className="bi bi-x-lg" aria-hidden="true" />
-                </button>
-              )}
-              <button className="btn customer-search-button" disabled={isLoading} type="submit">
-                Search
-              </button>
-            </div>
-          </form>
+      <div className="customer-list-card customer-directory-card">
+        <div className="customer-directory-search-panel">
+          <SearchControl
+            ariaLabel="Search customers by name, phone, or email"
+            className="customer-search-form"
+            disabled={isLoading}
+            id="customer-directory-search"
+            label="Search customers by name, phone, or email"
+            maxLength={250}
+            onChange={(event) => setSearchInput(event.target.value)}
+            onClear={clearSearch}
+            onSubmit={submitSearch}
+            placeholder="Search customers by name, phone or email..."
+            showClear={Boolean(search)}
+            value={searchInput}
+          />
+          <Link className="btn customer-directory-add" to="/customers/new">
+            <i className="bi bi-person-plus me-2" aria-hidden="true" />
+            Add Customer
+          </Link>
         </div>
 
         {errorMessage ? (
@@ -206,8 +242,8 @@ function CustomerListPage() {
                 Clear search
               </button>
             ) : (
-              <Link className="btn btn-outline-primary btn-sm" to="/customers/new">
-                Add New Customer
+              <Link className="btn customer-directory-add" to="/customers/new">
+                Add Customer
               </Link>
             )}
           </div>
@@ -217,8 +253,8 @@ function CustomerListPage() {
               <table className="table customer-table align-middle mb-0">
                 <thead>
                   <tr>
-                    <th scope="col">Customer</th>
-                    <th scope="col">Mobile number</th>
+                    <th scope="col">Customer Name</th>
+                    <th scope="col">Mobile Number</th>
                     <th scope="col">Email</th>
                     <th scope="col">Address</th>
                     <th className="text-end" scope="col">Actions</th>
@@ -228,14 +264,11 @@ function CustomerListPage() {
                   {customers.map((customer) => (
                     <tr key={customer.customer_id}>
                       <td>
-                        <div className="customer-identity">
-                          <span className="customer-row-avatar" aria-hidden="true">
+                        <div className="customer-directory-identity">
+                          <span className="customer-directory-avatar" aria-hidden="true">
                             {customer.name.trim().charAt(0).toUpperCase()}
                           </span>
-                          <span>
-                            <span className="customer-row-name">{customer.name}</span>
-                            <span className="customer-row-id">ID {customer.customer_id}</span>
-                          </span>
+                          <span className="customer-row-name">{customer.name}</span>
                         </div>
                       </td>
                       <td className="text-nowrap">{customer.mobile}</td>
@@ -244,22 +277,33 @@ function CustomerListPage() {
                         {customer.address || <span className="text-muted">—</span>}
                       </td>
                       <td>
-                        <div className="d-flex justify-content-end gap-2">
+                        <div className="customer-directory-row-actions">
                           <Link
                             aria-label={`View ${customer.name}`}
-                            className="customer-row-action"
+                            className="overview-row-action"
                             to={`/customers/${customer.customer_id}`}
                             title="View customer"
                           >
-                            <i className="bi bi-eye" aria-hidden="true" />
+                            <i className="bi bi-eye-fill" aria-hidden="true" />
+                            <span>View</span>
                           </Link>
                           <Link
                             aria-label={`Edit ${customer.name}`}
-                            className="customer-row-action"
+                            className="overview-row-action"
                             to={`/customers/${customer.customer_id}/edit`}
                             title="Edit customer"
                           >
-                            <i className="bi bi-pencil" aria-hidden="true" />
+                            <i className="bi bi-pencil-fill" aria-hidden="true" />
+                            <span>Edit</span>
+                          </Link>
+                          <Link
+                            aria-label={`Record payment for ${customer.name}`}
+                            className="btn customer-payment-action"
+                            to={`/ledger/customers/${customer.customer_id}/payment`}
+                            title={`Record payment for ${customer.name}`}
+                          >
+                            <i className="bi bi-plus-circle" aria-hidden="true" />
+                            <span>Payment</span>
                           </Link>
                         </div>
                       </td>
@@ -270,9 +314,9 @@ function CustomerListPage() {
             </div>
             <div className="customer-pagination d-flex flex-wrap align-items-center justify-content-between gap-3">
               <span className="customer-pagination-label">
-                Showing {firstRecord}–{lastRecord} of {pagination.total.toLocaleString('en-IN')} customers
+                Showing {firstRecord} to {lastRecord} of {pagination.total.toLocaleString('en-IN')} customers
               </span>
-              <div className="d-flex align-items-center gap-2">
+              <div className="customer-pagination-controls">
                 <button
                   aria-label="Previous page"
                   className="btn btn-outline-secondary btn-sm"
@@ -280,11 +324,10 @@ function CustomerListPage() {
                   onClick={() => changePage(page - 1)}
                   type="button"
                 >
-                  <i className="bi bi-chevron-left me-1" aria-hidden="true" />
-                  Previous
+                  <i className="bi bi-chevron-left" aria-hidden="true" />
                 </button>
-                <span className="customer-page-number">
-                  Page {page} of {pageCount}
+                <span aria-current="page" className="customer-page-number">
+                  {page}
                 </span>
                 <button
                   aria-label="Next page"
@@ -293,8 +336,7 @@ function CustomerListPage() {
                   onClick={() => changePage(page + 1)}
                   type="button"
                 >
-                  Next
-                  <i className="bi bi-chevron-right ms-1" aria-hidden="true" />
+                  <i className="bi bi-chevron-right" aria-hidden="true" />
                 </button>
               </div>
             </div>

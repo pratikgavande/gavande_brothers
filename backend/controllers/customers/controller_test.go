@@ -8,17 +8,16 @@ import (
 
 func TestCreateCustomerRequestToModel(t *testing.T) {
 	name, mobile, gstNo, email, address := "Customer", "123", "", "", ""
-	status := int8(0)
 	request := createCustomerRequest{
 		Name: &name, Mobile: &mobile, GSTNo: &gstNo,
-		Email: &email, Address: &address, Status: &status,
+		Email: &email, Address: &address,
 	}
 
 	customer, ok := request.toModel()
 	if !ok {
 		t.Fatal("valid schema-complete customer was rejected")
 	}
-	if customer.Name != name || customer.Mobile != mobile || customer.Status != status {
+	if customer.Name != name || customer.Mobile != mobile {
 		t.Fatalf("unexpected customer mapping: %+v", customer)
 	}
 
@@ -30,10 +29,9 @@ func TestCreateCustomerRequestToModel(t *testing.T) {
 
 func TestCreateCustomerRequestValidatesRequiredTextAndLengths(t *testing.T) {
 	name, mobile, gstNo, email, address := " ", "123", "", "", ""
-	status := int8(1)
 	request := createCustomerRequest{
 		Name: &name, Mobile: &mobile, GSTNo: &gstNo,
-		Email: &email, Address: &address, Status: &status,
+		Email: &email, Address: &address,
 	}
 	if _, ok := request.toModel(); ok {
 		t.Fatal("blank customer name was accepted")
@@ -63,6 +61,7 @@ func TestCustomerPatchRejectsNullAndImmutableFields(t *testing.T) {
 		{"name": json.RawMessage(`null`)},
 		{"customer_id": json.RawMessage(`1`)},
 		{"name": json.RawMessage(`"  "`)},
+		{"status": json.RawMessage(`1`)},
 	} {
 		if _, err := customerPatch(fields); err == nil {
 			t.Fatalf("expected patch validation error for %#v", fields)
